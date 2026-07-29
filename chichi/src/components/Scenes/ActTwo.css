@@ -1,0 +1,317 @@
+/**
+ * ActTwo — "The House That Said Yes"
+ *
+ * Act One is warm. This is the same room rendered by something that has only
+ * ever seen it from outside: the colours are right and the light is wrong.
+ * As she reclaims her things, `decay-N` strips the paint away layer by layer.
+ */
+
+.act-two {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+
+  background:
+    radial-gradient(ellipse at 50% 30%, #3a3140 0%, #201a26 55%, #120e16 100%);
+  transition: filter 1.6s ease, background 1.6s ease;
+}
+
+/* Progressive unravelling: saturation drains, contrast hardens. */
+.act-two.decay-0 { filter: sepia(0.28) saturate(0.92); }
+.act-two.decay-1 { filter: sepia(0.2)  saturate(0.75) contrast(1.05); }
+.act-two.decay-2 { filter: sepia(0.12) saturate(0.55) contrast(1.12); }
+.act-two.decay-3 { filter: saturate(0.3) contrast(1.2) brightness(0.92); }
+.act-two.decay-4 { filter: saturate(0.12) contrast(1.3) brightness(0.85); }
+
+/* Getting caught */
+.act-two.caught-flash { animation: caughtFlash 0.7s ease-out; }
+
+@keyframes caughtFlash {
+  0%   { filter: invert(1) saturate(0); }
+  35%  { filter: invert(0.85) saturate(0) brightness(0.4); }
+  100% { filter: none; }
+}
+
+/* ---------- the room ---------- */
+
+.painted-room {
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
+
+/* Canvas showing through the failing paint. Revealed by decay level. */
+.canvas-tear {
+  position: absolute;
+  background:
+    repeating-linear-gradient(45deg, #b9ac97 0 3px, #a89b86 3px 6px);
+  opacity: 0;
+  transition: opacity 1.4s ease;
+  pointer-events: none;
+  filter: blur(0.3px);
+}
+
+.tear-a { top: 4%;  left: 62%; width: 90px;  height: 70px;  clip-path: polygon(0 20%,40% 0,100% 30%,80% 100%,20% 85%); }
+.tear-b { top: 46%; left: 8%;  width: 120px; height: 55px;  clip-path: polygon(0 40%,30% 0,100% 20%,90% 100%,25% 90%); }
+.tear-c { top: 22%; left: 34%; width: 160px; height: 110px; clip-path: polygon(10% 0,100% 25%,85% 100%,0 80%); }
+
+.decay-1 .tear-a { opacity: 0.55; }
+.decay-2 .tear-a { opacity: 0.7; }
+.decay-2 .tear-b { opacity: 0.6; }
+.decay-3 .tear-a,
+.decay-3 .tear-b { opacity: 0.8; }
+.decay-3 .tear-c { opacity: 0.65; }
+.decay-4 .tear-a,
+.decay-4 .tear-b,
+.decay-4 .tear-c { opacity: 0.92; }
+
+/* ---------- hotspots ---------- */
+
+.a2-hotspot {
+  position: absolute;
+  top: 236px;
+  transform: translateX(-50%);
+  width: 46px;
+  padding: 0.35rem 0.15rem;
+  border: 1.5px dashed rgba(200, 180, 200, 0.28);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #cbbcc9;
+  font-family: inherit;
+  font-size: 0.6rem;
+  cursor: pointer;
+  z-index: 60;
+  transition: all 0.2s ease;
+}
+
+.a2-hotspot:hover,
+.a2-hotspot.near {
+  border-color: #ff9ecd;
+  background: rgba(255, 158, 205, 0.16);
+  color: #fff;
+  transform: translateX(-50%) translateY(-4px);
+  box-shadow: 0 0 22px rgba(255, 158, 205, 0.35);
+}
+
+.a2-hotspot.done {
+  opacity: 0.4;
+  border-style: solid;
+  border-color: rgba(150, 220, 180, 0.5);
+  cursor: default;
+}
+
+.a2-hotspot-icon { display: block; font-size: 1.35rem; line-height: 1.1; }
+
+/* Label only appears when she is close, so clustered hotspots do not collide. */
+.a2-hotspot-label {
+  position: absolute;
+  left: 50%;
+  bottom: -18px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(10, 8, 14, 0.9);
+  transition: opacity 0.18s ease;
+}
+
+.a2-hotspot.near .a2-hotspot-label,
+.a2-hotspot:hover .a2-hotspot-label { opacity: 1; }
+
+/* ---------- the way back ---------- */
+
+.a2-door {
+  position: absolute;
+  right: 8px;
+  top: 250px;
+  width: 54px;
+  height: 90px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 2px solid rgba(120, 100, 120, 0.5);
+  z-index: 60;
+  transition: all 0.6s ease;
+}
+
+.a2-door-icon { font-size: 1.7rem; }
+
+.a2-door.open {
+  border-color: #ff9ecd;
+  background: rgba(255, 158, 205, 0.2);
+  box-shadow: 0 0 40px rgba(255, 158, 205, 0.6);
+  animation: doorBeckon 1s ease-in-out infinite;
+}
+
+@keyframes doorBeckon {
+  0%, 100% { box-shadow: 0 0 30px rgba(255, 158, 205, 0.45); }
+  50%      { box-shadow: 0 0 55px rgba(255, 158, 205, 0.8); }
+}
+
+.a2-door-hint {
+  position: absolute;
+  bottom: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.65rem;
+  font-weight: bold;
+  color: #ff9ecd;
+  white-space: nowrap;
+  letter-spacing: 0.1em;
+}
+
+/* ---------- prompts ---------- */
+
+.a2-prompt {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.35rem 0.8rem;
+  border-radius: 20px;
+  background: rgba(10, 8, 14, 0.85);
+  border: 1px solid rgba(255, 158, 205, 0.4);
+  color: #f0e2ee;
+  font-size: 0.7rem;
+  z-index: 200;
+  white-space: nowrap;
+}
+
+.a2-prompt kbd {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #ff9ecd;
+  color: #1a121c;
+  font-weight: bold;
+  font-size: 0.65rem;
+}
+
+/* ---------- HUD ---------- */
+
+.a2-hud {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(12, 9, 16, 0.8);
+  border: 1px solid rgba(140, 120, 145, 0.3);
+  backdrop-filter: blur(4px);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  color: #c9b9c6;
+}
+
+.a2-dread { display: flex; align-items: center; gap: 0.5rem; }
+.a2-dread-label { font-weight: bold; color: #b08fbe; }
+
+.a2-dread-track {
+  width: 130px;
+  height: 8px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.09);
+  overflow: hidden;
+}
+
+.a2-dread-fill {
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #6f5c7d, #b76ea0 55%, #ff5c8a);
+  transition: width 0.12s linear;
+}
+
+.a2-things { display: flex; align-items: center; gap: 0.28rem; }
+.a2-thing { color: #6a5b69; font-size: 0.8rem; transition: color 0.4s ease; }
+.a2-thing.got { color: #ff9ecd; text-shadow: 0 0 8px rgba(255, 158, 205, 0.8); }
+.a2-things-label { margin-left: 0.35rem; opacity: 0.75; }
+
+.a2-caught-count { opacity: 0.5; font-style: italic; }
+
+/* ---------- objective nudge ---------- */
+
+.a2-objective {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 300;
+  padding: 0.45rem 1rem;
+  border-radius: 20px;
+  background: rgba(12, 9, 16, 0.78);
+  border: 1px solid rgba(255, 158, 205, 0.22);
+  color: #d8c6d5;
+  font-size: 0.72rem;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .act-two,
+  .a2-door.open,
+  .canvas-tear {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 660px) {
+  .painted-room { transform: scale(0.72); }
+  .a2-objective { font-size: 0.62rem; white-space: normal; text-align: center; max-width: 90vw; }
+}
+
+
+/* Phaser owns the canvas and its own scaling (Scale.FIT). */
+.phaser-wrap {
+  width: 100%;
+  max-width: 1000px;
+  aspect-ratio: 680 / 470;
+  margin: 0 auto;
+}
+
+.phaser-root,
+.phaser-root canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.interact-prompt-fixed {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 300;
+  padding: 0.35rem 0.9rem;
+  border-radius: 20px;
+  background: rgba(10, 8, 14, 0.92);
+  border: 1px solid rgba(255, 214, 140, 0.5);
+  color: #ffeccb;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.interact-prompt-fixed kbd {
+  display: inline-block;
+  min-width: 1.1em;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #ffd68c;
+  color: #2a1c10;
+  font-weight: bold;
+  font-size: 0.7rem;
+  text-align: center;
+}

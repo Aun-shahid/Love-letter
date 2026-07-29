@@ -414,3 +414,253 @@
     transform: translateX(-50%) translateY(0);
   }
 }
+
+/* ==========================================
+   THE PAINTED DOOR
+   A door painted flat onto the plaster. The handle is the only real part
+   of it, which is exactly the problem.
+   ========================================== */
+
+.painted-door {
+  position: absolute;
+  left: 300px;
+  top: 106px;
+  width: 46px;
+  height: 74px;
+  padding: 0;
+  cursor: pointer;
+  z-index: 40;
+
+  /* Flat. No shadow, no depth — it is a picture of a door. */
+  border: 2px solid #6d5340;
+  border-radius: 3px 3px 0 0;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px),
+    repeating-linear-gradient(180deg, #8a6647 0 9px, #7d5c40 9px 18px);
+  box-shadow: none;
+  filter: saturate(0.75);
+  transition: filter 0.4s ease, transform 0.3s ease;
+}
+
+/* Painted panels */
+.painted-door::before,
+.painted-door::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  border: 1.5px solid rgba(0, 0, 0, 0.28);
+  border-radius: 2px;
+}
+
+.painted-door::before { top: 7px;  height: 24px; }
+.painted-door::after  { top: 39px; height: 24px; }
+
+/* The one real thing about it */
+.painted-door-handle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin-top: -3.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #ffe9a8, #c9973f);
+  box-shadow: 0 0 7px rgba(255, 216, 130, 0.9);
+}
+
+.painted-door.unseen {
+  animation: doorNotice 2.6s ease-in-out infinite;
+}
+
+@keyframes doorNotice {
+  0%, 100% { filter: saturate(0.75) brightness(1); }
+  50%      { filter: saturate(0.9) brightness(1.14); }
+}
+
+.painted-door:hover { transform: scale(1.05); filter: saturate(1) brightness(1.1); }
+.painted-door.seen  { animation: none; opacity: 0.92; }
+
+@media (prefers-reduced-motion: reduce) {
+  .painted-door.unseen { animation: none; }
+}
+
+/* ==========================================
+   TILE-RENDERED ROOM
+   The wall/floor are now drawn to <canvas> by RoomCanvas, so these are just
+   invisible click targets sitting on top of the drawn furniture.
+   ========================================== */
+
+.room-canvas {
+  z-index: 1;
+}
+
+.room-hotspot {
+  position: absolute;
+  z-index: 30;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.room-hotspot:hover {
+  border-color: rgba(255, 214, 140, 0.75);
+  background: rgba(255, 214, 140, 0.16);
+  box-shadow: 0 0 16px rgba(255, 200, 120, 0.35);
+}
+
+.room-hotspot:focus-visible {
+  outline: 2px solid #ffd68c;
+  outline-offset: 2px;
+}
+
+/* ==========================================
+   DOOR STATE BADGE
+   The door artwork is drawn on the canvas; this is just its status marker.
+   ========================================== */
+
+.door-state {
+  position: absolute;
+  left: 830px;
+  top: 108px;
+  z-index: 45;
+  font-size: 1.1rem;
+  pointer-events: none;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.9);
+}
+
+.door-state.unlocked .door-go {
+  color: #ffd68c;
+  font-weight: bold;
+  animation: doorGo 1.2s ease-in-out infinite;
+}
+
+@keyframes doorGo {
+  0%, 100% { opacity: 0.55; transform: translateX(0); }
+  50%      { opacity: 1;    transform: translateX(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door-state.unlocked .door-go { animation: none; }
+}
+
+/* ==========================================
+   PROXIMITY INTERACTION
+   Hotspots are only clickable when she's close enough; the prompt tells her
+   what's in reach.
+   ========================================== */
+
+.room-hotspot:disabled {
+  cursor: default;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.room-hotspot.active {
+  border-color: rgba(255, 214, 140, 0.85);
+  background: rgba(255, 214, 140, 0.14);
+  box-shadow: 0 0 18px rgba(255, 200, 120, 0.4);
+  animation: spotPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes spotPulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(255, 200, 120, 0.3); }
+  50%      { box-shadow: 0 0 26px rgba(255, 200, 120, 0.65); }
+}
+
+.interact-prompt {
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 210;
+  padding: 0.25rem 0.7rem;
+  border-radius: 20px;
+  background: rgba(18, 12, 20, 0.92);
+  border: 1px solid rgba(255, 214, 140, 0.55);
+  color: #ffeccb;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: promptIn 0.16s ease-out;
+}
+
+@keyframes promptIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(4px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+.interact-prompt kbd {
+  display: inline-block;
+  min-width: 1.1em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #ffd68c;
+  color: #2a1c10;
+  font-weight: bold;
+  font-size: 0.65rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room-hotspot.active, .interact-prompt { animation: none; }
+}
+
+/* Room scales to fit the window (see hooks/useRoomScale). Origin is the top
+   so the scene stays put under the header instead of drifting. */
+.room-container {
+  transform-origin: top center;
+  transition: transform 0.15s ease-out;
+}
+
+/* ==========================================
+   PHASER WORLD
+   Phaser owns the canvas and handles scaling (Scale.FIT), so this just gives
+   it a box to fill and centres it.
+   ========================================== */
+
+.phaser-wrap {
+  width: 100%;
+  max-width: 1100px;
+  aspect-ratio: 880 / 600;
+  margin: 0 auto;
+}
+
+.phaser-root,
+.phaser-root canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.interact-prompt-fixed {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%);
+  z-index: 300;
+  padding: 0.35rem 0.9rem;
+  border-radius: 20px;
+  background: rgba(18, 12, 20, 0.92);
+  border: 1px solid rgba(255, 214, 140, 0.55);
+  color: #ffeccb;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.interact-prompt-fixed kbd,
+.game-hint kbd {
+  display: inline-block;
+  min-width: 1.1em;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #ffd68c;
+  color: #2a1c10;
+  font-weight: bold;
+  font-size: 0.7rem;
+  text-align: center;
+}

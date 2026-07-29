@@ -1,0 +1,185 @@
+/**
+ * Inventory — Tab-toggled slot grid.
+ *
+ * Hidden by default; only a small corner hint shows the key. Slot styling is
+ * deliberately chunky and boxy so it reads as a bag rather than a HUD panel.
+ */
+
+/* ---------- closed: corner hint ---------- */
+
+.inv-hint {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 310;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 16px;
+  background: rgba(16, 11, 18, 0.7);
+  border: 1px solid rgba(255, 214, 140, 0.22);
+  color: #c3b2c0;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+  user-select: none;
+}
+
+.inv-hint-count {
+  color: #ffd68c;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- open ---------- */
+
+.inv-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 700;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 4, 8, 0.6);
+  backdrop-filter: blur(2px);
+  animation: invFade 0.12s ease-out;
+}
+
+@keyframes invFade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.inv-panel {
+  width: min(420px, 92vw);
+  padding: 1rem 1.1rem 0.9rem;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #2a2130, #1b1520);
+  border: 2px solid #6d5a6b;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: #eadfe8;
+  animation: invRise 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes invRise {
+  from { transform: translateY(10px) scale(0.98); opacity: 0; }
+  to   { transform: none; opacity: 1; }
+}
+
+.inv-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.7rem;
+  border-bottom: 1px solid rgba(255, 214, 140, 0.18);
+}
+
+.inv-title {
+  font-weight: bold;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  color: #ffd68c;
+}
+
+.inv-count {
+  font-size: 0.66rem;
+  color: #b09aad;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- slots ---------- */
+
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.inv-slot {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0.45rem;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 2px solid rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.inv-slot.blank { opacity: 0.45; }
+
+.inv-slot.got {
+  border-color: rgba(255, 214, 140, 0.55);
+  background: rgba(255, 214, 140, 0.08);
+}
+
+.inv-svg { width: 100%; height: 100%; display: block; }
+
+/* Not found yet — present as a shape, unreadable as an object. */
+.inv-slot.empty .inv-svg { filter: grayscale(1) brightness(0.28); opacity: 0.6; }
+.inv-slot.got   .inv-svg { filter: drop-shadow(0 0 5px rgba(255, 214, 140, 0.5)); }
+
+/* ---------- tooltip ---------- */
+
+.inv-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  transform: translateX(-50%);
+  display: none;
+  flex-direction: column;
+  padding: 0.3rem 0.55rem;
+  border-radius: 5px;
+  background: rgba(10, 7, 12, 0.96);
+  border: 1px solid rgba(255, 214, 140, 0.4);
+  color: #fff3e0;
+  font-size: 0.66rem;
+  white-space: nowrap;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.inv-tip em {
+  font-size: 0.6rem;
+  font-style: italic;
+  color: #b09aad;
+}
+
+.inv-slot.got:hover .inv-tip { display: flex; }
+
+/* ---------- footer ---------- */
+
+.inv-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.85rem 0 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 0.66rem;
+  font-style: italic;
+  color: #a892a5;
+}
+
+.inv-close { font-style: normal; white-space: nowrap; opacity: 0.75; }
+
+.inv-hint kbd,
+.inv-close kbd {
+  display: inline-block;
+  min-width: 1.1em;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #ffd68c;
+  color: #2a1c10;
+  font-weight: bold;
+  font-size: 0.62rem;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inv-overlay, .inv-panel { animation: none; }
+}

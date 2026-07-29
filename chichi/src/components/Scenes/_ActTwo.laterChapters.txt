@@ -1,0 +1,541 @@
+/**
+ * ActTwo — "The House That Said Yes"
+ *
+ * A copy of Chichi's bedroom with nothing out of place, which is how she knows.
+ *
+ * Gameplay:
+ *  - The Other One walks toward you. Always. He never runs.
+ *  - Standing near him fills the DREAD meter. At 100 he catches you: a fright
+ *    and a setback, never a game over — this is a birthday present.
+ *  - Delice trails you lazily (she is a cat). When he comes near her she
+ *    hisses him back and dread drains fast. Sprint away from her and you lose
+ *    your bodyguard, which is the whole risk/reward of moving around.
+ *  - Four hotspots: the mirror (the ghosts, who teach you the rule) and three
+ *    caches holding your stolen things among perfect copies.
+ *  - Recover all three and the paint stops sticking to the wall.
+ *
+ * The fork: he makes his offer up front. Taking it ends the game immediately
+ * with the painted letter — the "cheat" path, deliberately frictionless.
+ */
+
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import useGameStore from '../../store/useGameStore';
+import usePlayerMovement from '../../hooks/usePlayerMovement';
+import useRoomScale from '../../hooks/useRoomScale';
+import Player from '../Game/Player';
+import Cat from '../Game/cat';
+import OtherOne from '../Game/OtherOne';
+import ItemPuzzle from '../Game/ItemPuzzle';
+import Letter from '../Game/Letter';
+import DialogueBox from '../Game/DialogueBox';
+import RoomCanvas, { WALL_TILES, FLOOR_TILES } from '../Game/RoomCanvas';
+import { ACT2_DIALOGUES } from '../../data/dialogues';
+import {
+  ROOM_W, ROOM_H, WALL_H, ZOOM, ROOM_BOUNDS, PAINTED_BEDROOM, BEDROOM_RUGS,
+} from '../../data/roomLayouts';
+import './ActTwo.css';
+
+// Aligned to the furniture drawn by PAINTED_BEDROOM. `y` is where the marker
+// sits; spread out so the labels never collide.
+const HOTSPOTS = [
+  { id: 'mirror', x: 184, y: 190, label: 'The tall mirror', icon: '🪞' },
+  { id: 'macaron', x: 117, y: 348, label: 'Under the bed', icon: '🛏️' },
+  { id: 'earrings', x: 640, y: 190, label: 'The wardrobe', icon: '🚪' },
+  { id: 'spider', x: 487, y: 478, label: 'The table', icon: '🕯️' },
+];
+
+const INTERACT_RANGE = 58;
+const DOOR_X = 800;
+
+// Stalker tuning
+const STALK_SPEED = 26;      // px/sec — slower than you, but tireless
+const DREAD_RADIUS = 135;    // how close before dread climbs
+const CAT_WARD_RADIUS = 78;  // Delice's personal space
+const CAT_FOLLOW_LAG = 0.022; // lower = lazier cat
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+const ActTwo = () => {
+  const roomScale = useRoomScale(ROOM_W, ROOM_H);
+  const {
+    playerPosition,
+    setPlayerPosition,
+    act2Phase,
+    setAct2Phase,
+    realThings,
+    recoverRealThing,
+    hasAllRealThings,
+    realThingCount,
+    otherOnePosition,
+    setOtherOnePosition,
+    otherOneActive,
+    setOtherOneActive,
+    dread,
+    setDread,
+    registerCaught,
+    timesCaught,
+    hasMetGhosts,
+    setHasMetGhosts,
+    knowsTheRule,
+    setKnowsTheRule,
+    activePuzzle,
+    setActivePuzzle,
+    setEnding,
+    startDialogue,
+    isDialogueActive,
+    nextAct,
+  } = useGameStore();
+
+  const [catPosition, setCatPosition] = useState({ x: 140, y: 470 });
+  const [flash, setFlash] = useState(false);
+
+  // Refs so the animation loop never needs to restart. Synced in an effect
+  // rather than during render (React forbids ref writes while rendering).
+  // See ActOne: DialogueBox's deferred onDialogueEnd captures a stale
+  // callback, so the choice has to live in a ref to survive the hop.
+  const pendingChoiceRef = useRef(null);
+  const catRef = useRef(catPosition);
+  const phaseRef = useRef(act2Phase);
+  const puzzleRef = useRef(activePuzzle);
+  useEffect(() => {
+    catRef.current = catPosition;
+    phaseRef.current = act2Phase;
+    puzzleRef.current = activePuzzle;
+  });
+
+  const recovered = realThingCount();
+
+  /* ---------------------------------------------------------------- */
+  /* Movement                                                          */
+  /* ---------------------------------------------------------------- */
+
+  const canMove =
+    !isDialogueActive &&
+    !activePuzzle &&
+    (act2Phase === 'explore' || act2Phase === 'escape');
+
+  usePlayerMovement({
+    enabled: canMove,
+    bounds: ROOM_BOUNDS,
+    onMove: (x) => {
+      // Reaching the door during the escape ends the act.
+      if (phaseRef.current === 'escape' && x > DOOR_X) {
+        setOtherOneActive(false);
+        nextAct();
+      }
+    },
+  });
+
+  /* ---------------------------------------------------------------- */
+  /* Opening beats                                                     */
+  /* ---------------------------------------------------------------- */
+
+  useEffect(() => {
+    if (act2Phase !== 'entering') return;
+    const t = setTimeout(() => {
+      startDialogue([
+        ...ACT2_DIALOGUES.entering.narrator.description,
+        ...ACT2_DIALOGUES.entering.chichi.reaction,
+      ]);
+    }, 700);
+    return () => clearTimeout(t);
+  }, [act2Phase, startDialogue]);
+
+  /* ---------------------------------------------------------------- */
+  /* Stalker + cat + dread loop                                        */
+  /* ---------------------------------------------------------------- */
+
+  useEffect(() => {
+    if (!otherOneActive) return;
+
+    const TICK = 60; // ms
+    const id = setInterval(() => {
+      const store = useGameStore.getState();
+      const player = store.playerPosition;
+      const other = store.otherOnePosition;
+
+      // --- Delice trails you, lazily ---
+      const cat = catRef.current;
+      const nextCat = {
+        x: cat.x + (player.x - 46 - cat.x) * CAT_FOLLOW_LAG,
+        y: cat.y + (player.y + 18 - cat.y) * CAT_FOLLOW_LAG,
+      };
+      catRef.current = nextCat;
+      setCatPosition(nextCat);
+
+      // Freeze him during dialogue/puzzles so you're never ambushed while
+      // you can't act.
+      const frozen = store.isDialogueActive || puzzleRef.current;
+      const catGuarding = dist(other, nextCat) < CAT_WARD_RADIUS;
+
+      if (!frozen) {
+        const dx = player.x - other.x;
+        const dy = player.y - other.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const step = (STALK_SPEED * TICK) / 1000;
+
+        // Delice hisses; he gives ground, and smiles about it.
+        const dir = catGuarding ? -1.4 : 1;
+        setOtherOnePosition(
+          Math.max(20, Math.min(other.x + (dx / d) * step * dir, ROOM_W - 20)),
+          Math.max(120, Math.min(other.y + (dy / d) * step * dir, ROOM_H - 60)),
+        );
+      }
+
+      // --- Dread ---
+      const near = dist(player, other) < DREAD_RADIUS;
+      let next = store.dread;
+      if (frozen) {
+        next -= 0.6;
+      } else if (catGuarding) {
+        next -= 2.6;
+      } else if (near) {
+        next += 1.7;
+      } else {
+        next -= 1.1;
+      }
+      next = Math.max(0, Math.min(100, next));
+
+      if (next >= 100) {
+        // Caught. Not a death — a fright.
+        store.registerCaught();
+        store.setActivePuzzle(null);
+        store.setOtherOnePosition(ROOM_W - 60, 160);
+        store.setPlayerPosition(80, 460);
+        setFlash(true);
+        setTimeout(() => setFlash(false), 700);
+        store.startDialogue(ACT2_DIALOGUES.theOther.caught);
+      } else {
+        store.setDread(next);
+      }
+    }, TICK);
+
+    return () => clearInterval(id);
+  }, [otherOneActive, setOtherOnePosition, setDread, registerCaught, setPlayerPosition, setActivePuzzle]);
+
+  /* ---------------------------------------------------------------- */
+  /* Proximity prompts                                                 */
+  /* ---------------------------------------------------------------- */
+
+  // Derived during render — this is a pure function of position and progress,
+  // so it doesn't need to be state synced by an effect.
+  const nearHotspot = useMemo(() => {
+    if (act2Phase !== 'explore') return null;
+    const found = HOTSPOTS.find((h) => {
+      if (h.id === 'mirror') return Math.abs(playerPosition.x - h.x) < INTERACT_RANGE;
+      // A cache you've already emptied stops prompting.
+      return !realThings[h.id] && Math.abs(playerPosition.x - h.x) < INTERACT_RANGE;
+    });
+    return found ? found.id : null;
+  }, [playerPosition.x, act2Phase, realThings]);
+
+  /* ---------------------------------------------------------------- */
+  /* Interaction                                                       */
+  /* ---------------------------------------------------------------- */
+
+  const interact = useCallback((id) => {
+    if (isDialogueActive || activePuzzle || act2Phase !== 'explore') return;
+
+    if (id === 'mirror') {
+      if (!hasMetGhosts) {
+        setHasMetGhosts(true);
+        startDialogue([
+          ...ACT2_DIALOGUES.ghosts.firstMeeting,
+          ...ACT2_DIALOGUES.ghosts.theRule,
+        ]);
+        setAct2Phase('ghostsTalking');
+      } else if (hasAllRealThings()) {
+        startDialogue(ACT2_DIALOGUES.ghosts.afterAll);
+      } else {
+        startDialogue(ACT2_DIALOGUES.ghosts.hint);
+      }
+      return;
+    }
+
+    if (realThings[id]) return;
+    startDialogue(ACT2_DIALOGUES.puzzles[id].intro);
+    setAct2Phase(`puzzleIntro:${id}`);
+  }, [
+    isDialogueActive, activePuzzle, act2Phase, hasMetGhosts,
+    setHasMetGhosts, startDialogue, setAct2Phase, hasAllRealThings, realThings,
+  ]);
+
+  // E / Enter to interact
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key.toLowerCase() !== 'e') return;
+      if (nearHotspot) {
+        e.preventDefault();
+        interact(nearHotspot);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [nearHotspot, interact]);
+
+  /* ---------------------------------------------------------------- */
+  /* Puzzle results                                                    */
+  /* ---------------------------------------------------------------- */
+
+  const handleSolved = useCallback(() => {
+    const id = activePuzzle;
+    if (!id) return;
+    setActivePuzzle(null);
+    recoverRealThing(id);
+    startDialogue(ACT2_DIALOGUES.puzzles[id].right);
+    setAct2Phase(`puzzleSolved:${id}`);
+  }, [activePuzzle, setActivePuzzle, recoverRealThing, startDialogue, setAct2Phase]);
+
+  const handleWrong = useCallback(() => {
+    // A wrong pick costs you: he gets a good look at where you are.
+    const store = useGameStore.getState();
+    store.setDread(Math.min(100, store.dread + 16));
+  }, []);
+
+  /* ---------------------------------------------------------------- */
+  /* Dialogue routing                                                  */
+  /* ---------------------------------------------------------------- */
+
+  const handleChoice = useCallback((choiceId) => {
+    pendingChoiceRef.current = choiceId;
+  }, []);
+
+  /**
+   * She read the painted letter, felt the wrongness, and came back.
+   * Drop her into the house proper with the offer already refused.
+   */
+  const handleUndoPainted = useCallback(() => {
+    setEnding(null);
+    setAct2Phase('explore');
+    setOtherOneActive(true);
+    setDread(0);
+    setPlayerPosition(70, 400);
+    setOtherOnePosition(520, 170);
+  }, [setEnding, setAct2Phase, setOtherOneActive, setDread, setPlayerPosition, setOtherOnePosition]);
+
+  const handleDialogueEnd = useCallback(() => {
+    // Choices resolve first — they override phase routing.
+    if (pendingChoiceRef.current) {
+      const choice = pendingChoiceRef.current;
+      pendingChoiceRef.current = null;
+
+      if (choice === 'accept') {
+        setEnding('painted');
+        setOtherOneActive(false);
+        setAct2Phase('painted');
+        startDialogue(ACT2_DIALOGUES.painted.accept);
+        return;
+      }
+      if (choice === 'refuse') {
+        setAct2Phase('explore');
+        setOtherOneActive(true);
+        setDread(0);
+        return;
+      }
+    }
+
+    const phase = act2Phase;
+
+    if (phase === 'entering') {
+      setAct2Phase('meeting');
+      startDialogue(ACT2_DIALOGUES.theOther.meeting);
+      setOtherOneActive(false);
+      return;
+    }
+
+    if (phase === 'meeting') {
+      setAct2Phase('offer');
+      startDialogue([
+        ...ACT2_DIALOGUES.theOther.offerEarly,
+        ...ACT2_DIALOGUES.theOther.theNeedle,
+        ...ACT2_DIALOGUES.theOther.theChoice,
+      ]);
+      return;
+    }
+
+    // Safety net: if the offer somehow closes with no choice recorded, put the
+    // question back rather than stranding the player in a frozen room.
+    if (phase === 'offer') {
+      startDialogue(ACT2_DIALOGUES.theOther.theChoice);
+      return;
+    }
+
+    if (phase === 'ghostsTalking') {
+      setKnowsTheRule(true);
+      setAct2Phase('explore');
+      return;
+    }
+
+    if (phase.startsWith('puzzleIntro:')) {
+      setActivePuzzle(phase.split(':')[1]);
+      setAct2Phase('explore');
+      return;
+    }
+
+    if (phase.startsWith('puzzleSolved:')) {
+      if (hasAllRealThings()) {
+        setAct2Phase('confrontation');
+        setOtherOneActive(false);
+        setTimeout(() => startDialogue(ACT2_DIALOGUES.confrontation.lines), 600);
+      } else {
+        setAct2Phase('explore');
+      }
+      return;
+    }
+
+    if (phase === 'confrontation') {
+      setEnding('real');
+      setAct2Phase('escape');
+      startDialogue(ACT2_DIALOGUES.confrontation.escape);
+      return;
+    }
+
+    if (phase === 'painted') {
+      // Hand off to the painted ending screen.
+      setAct2Phase('paintedLetter');
+      return;
+    }
+  }, [
+    act2Phase, setAct2Phase, startDialogue, setOtherOneActive,
+    setEnding, setDread, setKnowsTheRule, setActivePuzzle, hasAllRealThings,
+  ]);
+
+  /* ---------------------------------------------------------------- */
+  /* Render                                                            */
+  /* ---------------------------------------------------------------- */
+
+  // The world degrades as she takes her things back.
+  const decay = act2Phase === 'escape' ? 4 : recovered;
+
+  return (
+    <div className={`act-two decay-${decay} ${flash ? 'caught-flash' : ''}`}>
+      <div
+        className="room-container painted-room"
+        style={{
+          width: `${ROOM_W}px`,
+          height: `${ROOM_H}px`,
+          transform: `scale(${roomScale})`,
+        }}
+      >
+        {/* Her room, copied. Same furniture, same places — wrong colour. */}
+        <RoomCanvas
+          width={ROOM_W}
+          height={ROOM_H}
+          wallHeight={WALL_H}
+          wall={WALL_TILES.greyStone}
+          floor={FLOOR_TILES.floorboards}
+          furniture={PAINTED_BEDROOM}
+          rugs={BEDROOM_RUGS}
+          zoom={ZOOM}
+          tint="#2b2333"
+          tintAlpha={0.4}
+          vignette={0.62}
+        />
+
+        {/* Canvas showing through where the paint has failed */}
+        <div className="canvas-tear tear-a" />
+        <div className="canvas-tear tear-b" />
+        <div className="canvas-tear tear-c" />
+
+        {/* Hotspots */}
+        {HOTSPOTS.map((h) => {
+          const done = h.id !== 'mirror' && realThings[h.id];
+          return (
+            <button
+              key={h.id}
+              type="button"
+              className={`a2-hotspot ${done ? 'done' : ''} ${nearHotspot === h.id ? 'near' : ''}`}
+              style={{ left: `${h.x}px`, top: `${h.y}px` }}
+              onClick={() => interact(h.id)}
+              title={h.label}
+            >
+              <span className="a2-hotspot-icon">{done ? '✅' : h.icon}</span>
+              <span className="a2-hotspot-label">{h.label}</span>
+            </button>
+          );
+        })}
+
+        {/* The way back */}
+        <div className={`a2-door ${act2Phase === 'escape' ? 'open' : ''}`}>
+          <span className="a2-door-icon">{act2Phase === 'escape' ? '🚪' : '🧱'}</span>
+          {act2Phase === 'escape' && <span className="a2-door-hint">RUN →</span>}
+        </div>
+
+        <Cat position={catPosition} visible />
+
+        <OtherOne
+          position={otherOnePosition}
+          visible={otherOneActive || act2Phase === 'meeting' || act2Phase === 'offer' || act2Phase === 'confrontation'}
+          dread={dread}
+          smaller={act2Phase === 'confrontation' || act2Phase === 'escape'}
+        />
+
+        <Player />
+
+        {/* Interact prompt */}
+        {nearHotspot && !isDialogueActive && !activePuzzle && (
+          <div className="a2-prompt">
+            Press <kbd>E</kbd> — {HOTSPOTS.find((h) => h.id === nearHotspot)?.label}
+          </div>
+        )}
+      </div>
+
+      {/* HUD */}
+      {otherOneActive && (
+        <div className="a2-hud">
+          <div className="a2-dread">
+            <span className="a2-dread-label">DREAD</span>
+            <div className="a2-dread-track">
+              <div className="a2-dread-fill" style={{ width: `${dread}%` }} />
+            </div>
+          </div>
+          <div className="a2-things">
+            {['earrings', 'spider', 'macaron'].map((k) => (
+              <span key={k} className={`a2-thing ${realThings[k] ? 'got' : ''}`}>
+                {realThings[k] ? '◆' : '◇'}
+              </span>
+            ))}
+            <span className="a2-things-label">{recovered}/3 yours</span>
+          </div>
+          {timesCaught > 0 && (
+            <div className="a2-caught-count">caught {timesCaught}×</div>
+          )}
+        </div>
+      )}
+
+      {/* Objective nudge */}
+      {act2Phase === 'explore' && !isDialogueActive && !activePuzzle && (
+        <div className="a2-objective">
+          {!knowsTheRule
+            ? 'Something in here is wrong. Try the mirror. 🪞'
+            : recovered < 3
+              ? 'Find the broken one. Three times.'
+              : 'You have all three. Back to the mirror.'}
+        </div>
+      )}
+
+      {activePuzzle && (
+        <ItemPuzzle
+          puzzleId={activePuzzle}
+          knowsRule={knowsTheRule}
+          onSolved={handleSolved}
+          onWrong={handleWrong}
+          onClose={() => setActivePuzzle(null)}
+        />
+      )}
+
+      {/* The painted ending — handed over instantly, and hollow. */}
+      {act2Phase === 'paintedLetter' && (
+        <Letter
+          variant="painted"
+          onReplay={handleUndoPainted}
+          onClose={() => setAct2Phase('painted')}
+        />
+      )}
+
+      <DialogueBox onDialogueEnd={handleDialogueEnd} onChoice={handleChoice} />
+    </div>
+  );
+};
+
+export default ActTwo;

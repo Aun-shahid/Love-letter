@@ -9,7 +9,8 @@
  */
 
 import React, { useState } from 'react';
-import './Cat.css';
+// Filename is lowercase on disk. Windows doesn't care; a Linux build host does.
+import './cat.css';
 
 // Import sprite sheet
 import catIdleSprite from '../../assets/CatPackFree/Idle.png';

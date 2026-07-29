@@ -47,16 +47,18 @@ const initialState = {
     giftClaimed: false,        // Player clicked "Claim Gift"
   },
   
-  // Player state - starting position in the 600x500 room
-  playerPosition: { x: 280, y: 350 },
+  // Player state — starting position on the bedroom floor
+  playerPosition: { x: 340, y: 380 },
   playerFacing: 'down',        // 'up', 'down', 'left', or 'right' (for LPC sprites)
   isPlayerMoving: false,
   
   // NPC visibility states - positions relative to 600x500 room
+  // Tuned against the furniture in data/roomLayouts.js. The Bat stands in
+  // front of the exit door (x=812) because blocking it is his whole job.
   npcStates: {
-    bat: { visible: true, position: { x: 500, y: 330 } },
-    delice: { visible: true, position: { x: 80, y: 420 } },
-    nienie: { visible: false, position: { x: 500, y: 350 } },
+    bat: { visible: true, position: { x: 748, y: 430 } },
+    delice: { visible: true, position: { x: 176, y: 470 } },
+    nienie: { visible: false, position: { x: 700, y: 400 } },
   },
   
   // Furniture states - track open/closed state
@@ -73,7 +75,41 @@ const initialState = {
     jonaSpider: false,         // From bedside table
     macaron: false,            // From under bed
   },
-  
+
+  // ============================================
+  // ACT 2 — THE HOUSE THAT SAID YES
+  // ============================================
+
+  // Sub-phase within Act 2, drives the scene state machine
+  act2Phase: 'entering',
+
+  // The three real things, stolen and hidden among perfect copies.
+  // Recovering all three unravels the painted world.
+  realThings: {
+    earrings: false,
+    spider: false,
+    macaron: false,
+  },
+
+  // The Other One stalks toward the player. He never runs. He doesn't need to.
+  otherOnePosition: { x: 300, y: 150 },
+  otherOneActive: false,
+
+  // 0..100. Rises while he is close, falls while Delice is between you.
+  // At 100 he catches you: a scare, a setback, never a game-over.
+  dread: 0,
+  timesCaught: 0,
+
+  // Ghost mirror
+  hasMetGhosts: false,
+  knowsTheRule: false,      // Ghosts have taught you "find the broken one"
+
+  // Which item puzzle is open, if any: 'earrings' | 'spider' | 'macaron' | null
+  activePuzzle: null,
+
+  // 'real' once she refuses him, 'painted' if she takes the deal. null until chosen.
+  endingType: null,
+
   // Game UI state
   showPuzzle: false,
   showLetter: false,
@@ -327,9 +363,64 @@ const useGameStore = create(
       },
 
       // ============================================
+      // ACT 2 — THE HOUSE THAT SAID YES
+      // ============================================
+
+      setAct2Phase: (phase) => set({ act2Phase: phase }),
+
+      /**
+       * Recover one of the three real things (the flawed original).
+       */
+      recoverRealThing: (name) => set((state) => ({
+        realThings: { ...state.realThings, [name]: true },
+      })),
+
+      /**
+       * All three originals reclaimed — nothing left holding the paint to the wall.
+       */
+      hasAllRealThings: () => {
+        const { realThings } = get();
+        return realThings.earrings && realThings.spider && realThings.macaron;
+      },
+
+      /** How many of the three she's recovered (for the HUD). */
+      realThingCount: () => {
+        const { realThings } = get();
+        return Object.values(realThings).filter(Boolean).length;
+      },
+
+      setOtherOnePosition: (x, y) => set({ otherOnePosition: { x, y } }),
+      setOtherOneActive: (active) => set({ otherOneActive: active }),
+
+      /**
+       * Adjust the dread meter, clamped to 0..100.
+       */
+      addDread: (amount) => set((state) => ({
+        dread: Math.max(0, Math.min(100, state.dread + amount)),
+      })),
+      setDread: (value) => set({ dread: Math.max(0, Math.min(100, value)) }),
+
+      /**
+       * He catches up. Not a death — a setback and a fright.
+       */
+      registerCaught: () => set((state) => ({
+        timesCaught: state.timesCaught + 1,
+        dread: 0,
+      })),
+
+      setHasMetGhosts: (v = true) => set({ hasMetGhosts: v }),
+      setKnowsTheRule: (v = true) => set({ knowsTheRule: v }),
+      setActivePuzzle: (puzzle) => set({ activePuzzle: puzzle }),
+
+      /**
+       * Lock in which ending she earned: 'real' or 'painted'.
+       */
+      setEnding: (type) => set({ endingType: type }),
+
+      // ============================================
       // UI STATE
       // ============================================
-      
+
       /**
        * Toggle puzzle overlay
        */
@@ -389,5 +480,13 @@ const useGameStore = create(
     { name: 'protocol-reunion-store' }
   )
 );
+
+// Dev-only handle so you can jump acts from the console while testing:
+//   __store.getState().debugSkipToAct(2)
+//   __store.getState().startGame()
+// Stripped from production builds.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  window.__store = useGameStore;
+}
 
 export default useGameStore;

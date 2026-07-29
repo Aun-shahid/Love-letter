@@ -8,6 +8,9 @@
 import React from 'react';
 import useGameStore from '../../store/useGameStore';
 import ActOne from '../Scenes/ActOne';
+import ActTwo from '../Scenes/ActTwo';
+import ActThree from '../Scenes/ActThree';
+import { CONFIG } from '../../data/config';
 import './GameCanvas.css';
 
 const GameCanvas = () => {
@@ -34,8 +37,8 @@ const GameCanvas = () => {
           </button>
 
           <p className="start-hint">
-            For Chichi, with all my love.<br />
-            Happy 2nd Anniversary! 🎉
+            For {CONFIG.her}, with all my love.<br />
+            {CONFIG.occasion} 🎉
           </p>
         </div>
 
@@ -57,23 +60,9 @@ const GameCanvas = () => {
       case 1:
         return <ActOne />;
       case 2:
-        // ActTwo placeholder - will be implemented in Part 2
-        return (
-          <div className="act-placeholder">
-            <h2>Act 2: The Void</h2>
-            <p>Coming soon... 🌙</p>
-            <button onClick={resetGame}>Return to Start</button>
-          </div>
-        );
+        return <ActTwo />;
       case 3:
-        // ActThree placeholder - will be implemented in Part 3
-        return (
-          <div className="act-placeholder">
-            <h2>Act 3: The Reunion</h2>
-            <p>Coming soon... 🏖️</p>
-            <button onClick={resetGame}>Return to Start</button>
-          </div>
-        );
+        return <ActThree onReplay={resetGame} />;
       default:
         return <ActOne />;
     }
@@ -82,12 +71,13 @@ const GameCanvas = () => {
   return (
     <div className="game-canvas">
       {renderCurrentAct()}
-      
-      {/* Debug controls (remove in production) */}
-      <div className="debug-panel">
-        <span>Act: {currentAct}</span>
-        <button onClick={resetGame} className="debug-btn">Reset</button>
-      </div>
+
+      {CONFIG.debug && (
+        <div className="debug-panel">
+          <span>Act: {currentAct}</span>
+          <button onClick={resetGame} className="debug-btn">Reset</button>
+        </div>
+      )}
     </div>
   );
 };

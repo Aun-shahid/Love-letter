@@ -13,12 +13,20 @@ import './DialogueBox.css';
 
 // Speaker color mapping for visual distinction
 const SPEAKER_COLORS = {
-  Chichi: '#ff9ecd',    // Pink - Fall/Spooky vibes
-  Nienie: '#98d4bb',    // Soft green - Spring vibes
-  Delice: '#7fffd4',    // Aquamarine - Ghost cat spirit
-  Bat: '#9370db',       // Purple - Spooky cute
-  Narrator: '#c0c0c0',  // Silver - Neutral narration
-  Both: '#ffb6c1',      // Light pink - Together
+  Chichi: '#ff9ecd',            // Pink - Fall/Spooky vibes
+  Nienie: '#98d4bb',            // Soft green - Spring vibes
+  Delice: '#7fffd4',            // Aquamarine - Ghost cat spirit
+  Bat: '#9370db',               // Purple - Spooky cute
+  Narrator: '#c0c0c0',          // Silver - Neutral narration
+  Both: '#ffb6c1',              // Light pink - Together
+
+  // Act 2 — the painted world
+  '???': '#8fa8c8',             // Cold blue, before you know what he is
+  'The Other One': '#6f5c7d',   // Bruised violet - wearing his face
+  Shadow: '#7a8a99',            // Cold grey - almost gone
+  'First Ghost': '#9fb8b0',     // Washed-out, barely there
+  'Second Ghost': '#9fb8b0',
+  'Third Ghost': '#9fb8b0',
 };
 
 // Emotion emoji mapping
@@ -54,6 +62,7 @@ const DialogueBox = ({ onDialogueEnd, onChoice }) => {
     dialogueQueue,
     currentDialogueIndex,
     nextDialogue,
+    endDialogue,
   } = useGameStore();
 
   // Get current dialogue line
@@ -63,8 +72,14 @@ const DialogueBox = ({ onDialogueEnd, onChoice }) => {
    * Handle advancing to next dialogue or ending sequence
    */
   const handleNext = useCallback(() => {
+    // Read the CURRENT line from the store, not from a render closure. Rapid
+    // key presses outrun React's re-render, so a closure check still sees the
+    // previous line and happily advances past a choice.
+    const live = useGameStore.getState();
+    if (live.dialogueQueue[live.currentDialogueIndex]?.choices) return;
+
     const hasMoreDialogue = nextDialogue();
-    
+
     // If dialogue ended, trigger callback
     if (!hasMoreDialogue && onDialogueEnd) {
       onDialogueEnd();
@@ -75,14 +90,18 @@ const DialogueBox = ({ onDialogueEnd, onChoice }) => {
    * Handle choice selection
    */
   const handleChoice = useCallback((choiceId) => {
+    // Close the box first. Picking an option used to leave `isDialogueActive`
+    // true with the queue intact, so the choice buttons stayed on screen and
+    // the player was soft-locked out of movement.
+    endDialogue();
+
     if (onChoice) {
       onChoice(choiceId);
     }
-    // After choice is made, end dialogue to trigger next phase
     if (onDialogueEnd) {
       setTimeout(() => onDialogueEnd(), 100);
     }
-  }, [onChoice, onDialogueEnd]);
+  }, [onChoice, onDialogueEnd, endDialogue]);
 
   /**
    * Handle keyboard input (Space or Enter to advance)
@@ -90,7 +109,10 @@ const DialogueBox = ({ onDialogueEnd, onChoice }) => {
   useEffect(() => {
     const handleKeyDown = (e) => {
       if (!isDialogueActive) return;
-      
+
+      // handleNext refuses to advance past a choice line — see there. Space
+      // used to blow straight through, which silently dropped keepsakes in
+      // Act 1 and soft-locked Act 2 at the Other One's offer.
       if (e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault();
         handleNext();
@@ -99,7 +121,7 @@ const DialogueBox = ({ onDialogueEnd, onChoice }) => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isDialogueActive, handleNext]);
+  }, [isDialogueActive, handleNext, dialogueQueue, currentDialogueIndex]);
 
   // Don't render if no active dialogue
   if (!isDialogueActive || !currentDialogue) {
@@ -168,7 +190,9 @@ const DialogueBox = ({ onDialogueEnd, onChoice }) => {
 
         {/* Hint for keyboard users */}
         <div className="dialogue-hint">
-          Press <kbd>Space</kbd> or <kbd>Enter</kbd> to continue
+          {currentDialogue.choices
+            ? 'Choose one'
+            : <>Press <kbd>Space</kbd> or <kbd>Enter</kbd> to continue</>}
         </div>
       </div>
     </div>

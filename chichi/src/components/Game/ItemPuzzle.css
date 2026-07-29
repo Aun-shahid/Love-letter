@@ -1,0 +1,235 @@
+/**
+ * ItemPuzzle styles — "find the broken one"
+ *
+ * Palette: the painted world is warm-grey and slightly jaundiced, with the
+ * pink of the real world only breaking through on the correct answer.
+ */
+
+.pz-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: radial-gradient(circle at 50% 40%, rgba(38, 30, 40, 0.82), rgba(10, 8, 12, 0.96));
+  backdrop-filter: blur(3px);
+  animation: pzFadeIn 0.35s ease-out;
+}
+
+@keyframes pzFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.pz-panel {
+  width: min(680px, 100%);
+  padding: 1.75rem 1.5rem 1.5rem;
+  border: 2px solid #6b5a68;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.014) 0 2px,
+      transparent 2px 4px
+    ),
+    linear-gradient(170deg, #2b2430, #1a151f);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), inset 0 0 60px rgba(0, 0, 0, 0.4);
+  text-align: center;
+  transition: border-color 0.6s ease, box-shadow 0.6s ease;
+}
+
+.pz-panel.solved {
+  border-color: #ff9ecd;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 50px rgba(255, 158, 205, 0.25);
+}
+
+.pz-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  color: #efe4ec;
+}
+
+.pz-prompt {
+  margin: 0 0 1.4rem;
+  font-size: 0.9rem;
+  color: #b3a3b0;
+  font-style: italic;
+}
+
+/* ---------- grid ---------- */
+
+.pz-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+}
+
+.pz-grid[data-count="5"],
+.pz-grid[data-count="6"] {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+@media (max-width: 560px) {
+  .pz-grid,
+  .pz-grid[data-count="5"],
+  .pz-grid[data-count="6"] {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.pz-item {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0.4rem;
+  border: 1.5px solid rgba(150, 130, 150, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.028);
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, opacity 0.5s ease;
+}
+
+.pz-item:hover:not(:disabled) {
+  transform: translateY(-4px) scale(1.04);
+  border-color: rgba(255, 158, 205, 0.6);
+  background: rgba(255, 158, 205, 0.07);
+}
+
+.pz-item:focus-visible {
+  outline: 2px solid #ff9ecd;
+  outline-offset: 2px;
+}
+
+.pz-item:disabled { cursor: default; }
+
+/* Wrong pick — comes apart into petals */
+.pz-item.gone {
+  opacity: 0;
+  transform: scale(0.7) rotate(8deg);
+  pointer-events: none;
+}
+
+.pz-item.shake {
+  animation: pzShake 0.4s ease;
+}
+
+@keyframes pzShake {
+  0%, 100% { transform: translateX(0); }
+  20%      { transform: translateX(-7px); }
+  40%      { transform: translateX(7px); }
+  60%      { transform: translateX(-4px); }
+  80%      { transform: translateX(4px); }
+}
+
+/* Correct pick */
+.pz-item.chosen {
+  border-color: #ff9ecd;
+  background: rgba(255, 158, 205, 0.14);
+  animation: pzPulse 0.9s ease;
+}
+
+@keyframes pzPulse {
+  0%   { transform: scale(1); box-shadow: 0 0 0 rgba(255, 158, 205, 0); }
+  45%  { transform: scale(1.14); box-shadow: 0 0 34px rgba(255, 158, 205, 0.7); }
+  100% { transform: scale(1.06); box-shadow: 0 0 18px rgba(255, 158, 205, 0.4); }
+}
+
+.pz-item.faded { opacity: 0.18; }
+
+.pz-petals {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  animation: pzPetal 0.7s ease-out forwards;
+}
+
+@keyframes pzPetal {
+  from { opacity: 1; transform: translateY(0) rotate(0); }
+  to   { opacity: 0; transform: translateY(26px) rotate(70deg); }
+}
+
+/* ---------- artwork ---------- */
+
+.pz-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Keepsake artwork fills live in ItemArt.css (shared with the inventory). */
+
+.pz-item.chosen .pz-tooth,
+.pz-item.chosen .pz-shell { filter: drop-shadow(0 0 8px rgba(255, 158, 205, 0.8)); }
+
+/* ---------- footer ---------- */
+
+.pz-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.4rem;
+  flex-wrap: wrap;
+}
+
+.pz-hint-btn,
+.pz-close-btn {
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid rgba(180, 160, 180, 0.4);
+  background: rgba(255, 255, 255, 0.05);
+  color: #d8c9d6;
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.pz-hint-btn:hover,
+.pz-close-btn:hover {
+  background: rgba(255, 158, 205, 0.14);
+  border-color: rgba(255, 158, 205, 0.6);
+  color: #fff;
+}
+
+.pz-nohint {
+  font-size: 0.76rem;
+  color: #7e6f7d;
+  font-style: italic;
+  text-align: left;
+  flex: 1;
+}
+
+.pz-hint {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid #ff9ecd;
+  border-radius: 4px;
+  background: rgba(255, 158, 205, 0.09);
+  color: #e8d8e5;
+  font-size: 0.83rem;
+  text-align: left;
+  line-height: 1.5;
+  animation: pzFadeIn 0.3s ease-out;
+}
+
+.pz-hint strong { color: #ff9ecd; }
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .pz-overlay,
+  .pz-item,
+  .pz-item.chosen,
+  .pz-item.shake,
+  .pz-petals,
+  .pz-hint {
+    animation: none !important;
+    transition: none !important;
+  }
+}
