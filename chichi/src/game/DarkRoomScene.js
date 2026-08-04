@@ -12,15 +12,19 @@
  *   - Everything is desaturated and cold.
  *   - Pieces are nudged a few pixels out of true — copied from a photograph
  *     rather than remembered.
- *   - A shadow appears three times and retreats before it can finish.
- *   - Then he arrives, and the lights come up, because he wants to be seen.
+ *   - Mirror Chichi is waiting in it, and the lights come up when she turns
+ *     around — the light is hers, not a rescue.
+ *   - Nienie arrives only when Chichi steps toward the bed.
  */
 
 import Phaser from 'phaser';
+import TileGrid from './TileGrid';
 import {
-  ROOM_W, ROOM_H, WALL_H, ZOOM, BEDROOM, BEDROOM_RUGS, ROOM_BOUNDS,
-  WALL_TILE, FLOOR_TILE, DOOR_POS, DOOR_NORMAL, DOOR_MAGIC,
-  BEDROOM_SPOTS, INTERACT_RANGE, spotCentre,
+  ROOM_W, ROOM_H, WALL_H, ZOOM, ROOM_BOUNDS,
+  WALL_TILE, FLOOR_TILE, DOOR_NORMAL, DOOR_MAGIC,
+  MIRROR_BEDROOM, MIRROR_RUGS, MIRROR_SPOTS, MIRROR_DOOR_POS,
+  MIRROR_WINDOW_GLASS, MIRROR_ATTIC_SLOPE,
+  INTERACT_RANGE, spotCentre,
 } from '../data/roomLayouts';
 
 const T = 32;
@@ -30,15 +34,14 @@ const ROW = { up: 0, left: 1, down: 2, right: 3 };
 const WALK_FRAMES = 9;
 const IDLE_FRAMES = 2;
 
-/** Where the shadow stands for each of its three attempts. */
-const SHADOW_SPOTS = [
-  { x: 120, y: 250 },
-  { x: 560, y: 300 },
-  { x: 300, y: 400 },
-];
+/**
+ * Where Mirror Chichi is waiting — "standing where the light is best"
+ * (script.md §2.2). She has been there a while and won't mention it.
+ */
+const MIRROR_CHICHI_SPOT = { x: 250, y: 300 };
 
-/** Where he walks in from, and where the second door opens. */
-const RESCUER_ENTRY = { x: 640, y: 300 };
+/** Where Nienie bursts in from, and where the second door opens. */
+const NIENIE_ENTRY = { x: 640, y: 300 };
 const EXIT_DOOR = { x: 300, y: 84 };
 
 function cropPixels(scene, key, sheetKey, sx, sy, w, h) {
@@ -67,6 +70,7 @@ export default class DarkRoomScene extends Phaser.Scene {
     this.load.image('lpc', a.lpc);
     this.load.image('mem', a.mem);
     this.load.image('memwalls', a.memwalls);
+    this.load.image('street', a.street);
     this.load.spritesheet('chichi_walk', a.walk, { frameWidth: 64, frameHeight: 64 });
     this.load.spritesheet('chichi_idle', a.idle, { frameWidth: 64, frameHeight: 64 });
   }
@@ -77,9 +81,14 @@ export default class DarkRoomScene extends Phaser.Scene {
 
     this.buildRoom();
     this.buildPlayer();
-    this.buildShadow();
-    this.buildRescuer();
+    this.buildMirrorChichi();
+    this.buildNienie();
     this.buildDarkness();
+
+    // Same tile targeting as Act 1. The cursor is dimmer here — it has to sit
+    // under the darkness mask without becoming the brightest thing in a dark
+    // room, which would give away where things are.
+    this.grid = new TileGrid(this, { color: 0xa8c4e0, depth: 880 });
 
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E');
@@ -107,19 +116,41 @@ export default class DarkRoomScene extends Phaser.Scene {
     this.add.tileSprite(0, WALL_H, ROOM_W, ROOM_H - WALL_H, 'd_floor')
       .setOrigin(0, 0).setTileScale(ZOOM, ZOOM).setDepth(0).setTint(cold);
 
-    // The window shows nothing. Not night — nothing.
-    this.add.rectangle(216, 10, 80, 74, 0x000000).setOrigin(0, 0).setDepth(4);
+    // Her street, on the wrong side and read backwards. This used to be a
+    // black rectangle — "the window shows nothing" — but script.md's second
+    // tell is Chichi recognising Strasbourg and then noticing every sign is
+    // reversed, and chapter2.js says so out loud. The view has to be there
+    // and it has to be flipped, or the line lands on an empty pane.
+    const gl = MIRROR_WINDOW_GLASS;
+    this.add.image(gl.x, gl.y, 'street')
+      .setOrigin(0, 0).setDisplaySize(gl.w, gl.h).setDepth(4)
+      .setFlipX(true).setTint(0x7d86a0);
 
-    BEDROOM_RUGS.forEach((r, i) => {
+    // Colder glass than Act 1's.
+    this.add.rectangle(gl.x, gl.y, gl.w, gl.h, 0x1a2338, 0.35)
+      .setOrigin(0, 0).setDepth(5);
+
+    // The roof comes down on the opposite side too.
+    const slope = this.add.graphics().setDepth(6);
+    slope.fillStyle(MIRROR_ATTIC_SLOPE.fill, MIRROR_ATTIC_SLOPE.alpha);
+    const pts = MIRROR_ATTIC_SLOPE.points;
+    slope.fillPoints([
+      { x: pts[0], y: pts[1] }, { x: pts[2], y: pts[3] }, { x: pts[4], y: pts[5] },
+    ], true);
+    slope.lineStyle(4, MIRROR_ATTIC_SLOPE.beamColor, 0.85);
+    slope.lineBetween(pts[2], pts[3], pts[4], pts[5]);
+
+    MIRROR_RUGS.forEach((r, i) => {
       const [px, py, pw, ph] = r.px;
       const key = cropPixels(this, `d_rug_${i}`, r.sheet, px, py, pw, ph);
       this.add.image(r.x, r.y, key)
-        .setOrigin(0, 0).setScale((r.scale || 1) * ZOOM).setDepth(2).setTint(0x55555f);
+        .setOrigin(0, 0).setScale((r.scale || 1) * ZOOM).setDepth(2)
+        .setTint(0x55555f).setFlipX(true);
     });
 
     this.solids = this.physics.add.staticGroup();
 
-    BEDROOM.forEach((f, i) => {
+    MIRROR_BEDROOM.forEach((f, i) => {
       const [sx, sy, sw, sh] = f.px;
       const key = cropPixels(this, `d_furn_${i}`, f.sheet, sx, sy, sw, sh);
 
@@ -130,6 +161,8 @@ export default class DarkRoomScene extends Phaser.Scene {
       const img = this.add.image(f.x + jitterX, f.y + jitterY, key)
         .setOrigin(0, 0).setScale(ZOOM).setDepth(10 + f.y + sh * ZOOM)
         .setTint(0x4e4e5c);
+      // Reflected, not just relocated — the piece itself faces the other way.
+      if (f.flipX) img.setFlipX(true);
       img.setAngle(((i * 29) % 3) - 1);
 
       if (f.solid) {
@@ -143,8 +176,8 @@ export default class DarkRoomScene extends Phaser.Scene {
 
     // Her door, on the wrong side of itself.
     const dn = cropPixels(this, 'd_door', DOOR_NORMAL.sheet, ...DOOR_NORMAL.px);
-    this.add.image(DOOR_POS.x, DOOR_POS.y, dn)
-      .setOrigin(0, 0).setScale(ZOOM).setDepth(9).setTint(0x3e3e4a);
+    this.add.image(MIRROR_DOOR_POS.x, MIRROR_DOOR_POS.y, dn)
+      .setOrigin(0, 0).setScale(ZOOM).setDepth(9).setTint(0x3e3e4a).setFlipX(true);
 
     // The door he leads her to. Hidden until he offers it.
     const dm = cropPixels(this, 'd_door2', DOOR_MAGIC.sheet, ...DOOR_MAGIC.px);
@@ -175,7 +208,7 @@ export default class DarkRoomScene extends Phaser.Scene {
       mk(`idle_${dir}`, 'chichi_idle', row, IDLE_FRAMES, 1.6);
     }
 
-    this.player = this.physics.add.sprite(90, 400, 'chichi_idle', ROW.down * COLS);
+    this.player = this.physics.add.sprite(ROOM_W - 90, 400, 'chichi_idle', ROW.down * COLS);
     this.player.setScale(ZOOM * 0.85).setOrigin(0.5, 0.85);
     this.player.body.setSize(22, 16);
     this.player.body.setOffset(21, 44);
@@ -184,25 +217,36 @@ export default class DarkRoomScene extends Phaser.Scene {
     this.player.anims.play('idle_down');
     this.physics.add.collider(this.player, this.solids);
 
-    this.playerLabel = this.add.text(90, 406, 'Chichi', {
+    this.playerLabel = this.add.text(ROOM_W - 90, 406, 'Chichi', {
       fontFamily: 'monospace', fontSize: '11px', color: '#ff9ecd',
     }).setOrigin(0.5, 0).setDepth(9999);
   }
 
-  /** A silhouette of a person. Her own sprite, with the light taken out. */
-  buildShadow() {
-    this.shadow = this.add.sprite(SHADOW_SPOTS[0].x, SHADOW_SPOTS[0].y, 'chichi_idle', ROW.down * COLS)
+  /**
+   * Mirror Chichi. Her own sprite, untinted — that is the point. She is not a
+   * monster and must never be lit like one; she is Chichi, warmer, standing
+   * on the wrong side of the room.
+   *
+   * She faces away until revealMirrorChichi() turns her round.
+   */
+  buildMirrorChichi() {
+    this.mirrorChichi = this.add
+      .sprite(MIRROR_CHICHI_SPOT.x, MIRROR_CHICHI_SPOT.y, 'chichi_idle', ROW.up * COLS)
       .setScale(ZOOM * 0.85).setOrigin(0.5, 0.85)
-      .setTint(0x000000).setAlpha(0.82).setDepth(400).setVisible(false);
-    this.shadowIndex = 0;
+      .setDepth(400).setVisible(false);
+    this.mirrorChichiLabel = this.add.text(
+      MIRROR_CHICHI_SPOT.x, MIRROR_CHICHI_SPOT.y + 6, '???', {
+        fontFamily: 'monospace', fontSize: '11px', color: '#ff9ecd',
+      },
+    ).setOrigin(0.5, 0).setDepth(9999).setVisible(false);
   }
 
   /** Him. Her own spritesheet for now — a placeholder, and a fitting one. */
-  buildRescuer() {
-    this.rescuer = this.add.sprite(RESCUER_ENTRY.x, RESCUER_ENTRY.y, 'chichi_idle', ROW.left * COLS)
+  buildNienie() {
+    this.nienie = this.add.sprite(NIENIE_ENTRY.x, NIENIE_ENTRY.y, 'chichi_idle', ROW.left * COLS)
       .setScale(ZOOM * 0.9).setOrigin(0.5, 0.85)
-      .setTint(0xfff0d0).setDepth(400).setVisible(false);
-    this.rescuerLabel = this.add.text(RESCUER_ENTRY.x, RESCUER_ENTRY.y + 6, 'Nienie', {
+      .setTint(0x9fe6c4).setDepth(400).setVisible(false);
+    this.nienieLabel = this.add.text(NIENIE_ENTRY.x, NIENIE_ENTRY.y + 6, 'Nienie', {
       fontFamily: 'monospace', fontSize: '11px', color: '#98d4bb',
     }).setOrigin(0.5, 0).setDepth(9999).setVisible(false);
   }
@@ -252,30 +296,58 @@ export default class DarkRoomScene extends Phaser.Scene {
   /* Scene control, driven from React                                  */
   /* ---------------------------------------------------------------- */
 
-  showShadowAt(index) {
-    const spot = SHADOW_SPOTS[Math.min(index, SHADOW_SPOTS.length - 1)];
-    this.shadow.setPosition(spot.x, spot.y).setVisible(true).setAlpha(0);
-    this.tweens.add({ targets: this.shadow, alpha: 0.82, duration: 600 });
+  /**
+   * She turns around, and the room comes up with her.
+   *
+   * The light is hers, not his — script.md has her "standing where the light
+   * is best" before Chichi ever notices her. The dark pulling back is her
+   * being seen, not a rescue.
+   */
+  revealMirrorChichi() {
+    this.mirrorChichi.setVisible(true).setAlpha(0);
+    this.tweens.add({ targets: this.mirrorChichi, alpha: 1, duration: 700 });
+
+    // Facing away, then round. A beat of back-of-head first sells the turn.
+    this.time.delayedCall(700, () => {
+      this.mirrorChichi.setFrame(ROW.down * COLS);
+      this.mirrorChichiLabel.setVisible(true).setAlpha(0);
+      this.tweens.add({ targets: this.mirrorChichiLabel, alpha: 1, duration: 400 });
+    });
+
+    this.tweens.add({ targets: this, lightScale: 3.4, duration: 2400, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: this.darkness, alpha: 0.55, duration: 2400, ease: 'Sine.easeOut' });
   }
 
-  hideShadow() {
-    this.tweens.add({
-      targets: this.shadow, alpha: 0, duration: 350,
-      onComplete: () => this.shadow.setVisible(false),
-    });
+  /** Once she knows the name, the tag stops saying ???. */
+  nameMirrorChichi() {
+    this.mirrorChichiLabel.setText('Chichi');
   }
 
-  /** He walks in and the room comes up with him. */
-  revealRescuer() {
-    this.rescuer.setVisible(true).setAlpha(0);
-    this.rescuerLabel.setVisible(true).setAlpha(0);
-    this.tweens.add({ targets: [this.rescuer, this.rescuerLabel], alpha: 1, duration: 700 });
-    // He turns the room on. The dark pulls back and thins out.
+  /**
+   * He arrives at the moment she steps toward the bed. A hard interrupt —
+   * no fade, he is simply there and already shouting.
+   */
+  nienieArrives() {
+    this.nienie.setVisible(true).setAlpha(1);
+    this.nienieLabel.setVisible(true).setAlpha(1);
+    // He came through the door at speed and stops short.
+    this.nienie.setPosition(NIENIE_ENTRY.x + 40, NIENIE_ENTRY.y);
     this.tweens.add({
-      targets: this, lightScale: 3.4, duration: 2400, ease: 'Sine.easeOut',
+      targets: this.nienie, x: NIENIE_ENTRY.x, duration: 260, ease: 'Quad.easeOut',
     });
+    this.cameras.main.shake(220, 0.006);
+  }
+
+  /**
+   * The chase. She doesn't run — she walks, and she is always closer than she
+   * should be (script.md §2.4).
+   */
+  mirrorChichiAdvances() {
+    if (!this.mirrorChichi.visible) return;
     this.tweens.add({
-      targets: this.darkness, alpha: 0.55, duration: 2400, ease: 'Sine.easeOut',
+      targets: this.mirrorChichi,
+      x: this.player.x, y: this.player.y - 40,
+      duration: 5200, ease: 'Linear',
     });
   }
 
@@ -333,31 +405,40 @@ export default class DarkRoomScene extends Phaser.Scene {
   }
 
   updateProximity(world) {
+    // Derived from the shared layout, never hardcoded — these drifted out of
+    // range the moment the room was resized.
+    const byId = Object.fromEntries(MIRROR_SPOTS.map((sp) => [sp.id, spotCentre(sp)]));
+    const rectOf = Object.fromEntries(MIRROR_SPOTS.map((sp) => [sp.id, [sp.x, sp.y, sp.w, sp.h]]));
     const spots = [];
-    if (world.shadowVisible) {
-      spots.push({ id: 'shadow', label: 'Something is there', c: { x: this.shadow.x, y: this.shadow.y } });
+
+    if (world.mirrorChichiVisible) {
+      spots.push({
+        id: 'mirrorChichi', label: 'Talk to her',
+        c: { x: this.mirrorChichi.x, y: this.mirrorChichi.y },
+      });
     }
     if (world.exitOpen) {
-      spots.push({ id: 'exit', label: 'Follow him through', c: { x: EXIT_DOOR.x + 22, y: EXIT_DOOR.y + 80 } });
+      spots.push({ id: 'exit', label: 'Go', c: { x: EXIT_DOOR.x + 22, y: EXIT_DOOR.y + 80 } });
     }
     if (world.canExamine) {
-      // Derived from the shared layout, never hardcoded — these drifted out of
-      // range the moment the room was resized.
-      const byId = Object.fromEntries(BEDROOM_SPOTS.map((sp) => [sp.id, spotCentre(sp)]));
       spots.push(
-        { id: 'ex_bed', label: 'The bed', c: byId.bed },
-        { id: 'ex_dresser', label: 'The dresser', c: byId.wardrobe },
-        { id: 'ex_desk', label: 'The desk', c: byId.table },
-        { id: 'ex_window', label: 'The window', c: { x: 255, y: 60 } },
+        // The three tells, in script.md's order of subtlety. The mirror is
+        // the wardrobe's mirrored door — the room has no separate mirror.
+        { id: 'ex_desk', label: 'The desk', c: byId.table, rect: rectOf.table },
+        { id: 'ex_window', label: 'The window', c: { x: MIRROR_WINDOW_GLASS.x + 40, y: 60 } },
+        { id: 'ex_mirror', label: 'The wardrobe mirror', c: byId.wardrobe, rect: rectOf.wardrobe },
+        { id: 'ex_bed', label: 'The bed', c: byId.bed, rect: rectOf.bed },
       );
     }
-
-    let best = null;
-    let bestD = Infinity;
-    for (const s of spots) {
-      const dist = Phaser.Math.Distance.Between(this.player.x, this.player.y, s.c.x, s.c.y);
-      if (dist < INTERACT_RANGE && dist < bestD) { best = s; bestD = dist; }
+    if (world.offerOpen) {
+      // Never disabled once offered. No timer, no confirmation, no red glow —
+      // it has to keep feeling like a rest. See script.md §2.3.
+      spots.push({ id: 'lieDown', label: 'Lie down', c: byId.bed, rect: rectOf.bed });
     }
+
+    this.grid.update(this.player, this.facing, false);
+    const best = this.grid.pick(spots);
+    this.grid.update(this.player, this.facing, !!best);
     if (best?.id !== this.nearSpot?.id) {
       this.nearSpot = best;
       this.bridge.onNearChange(best ? { id: best.id, label: best.label } : null);

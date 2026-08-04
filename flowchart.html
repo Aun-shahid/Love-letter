@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocol: Reunion — Decision Flowchart</title>
+<style>
+  :root {
+    --bg:      #12101a;
+    --panel:   #1b1826;
+    --ink:     #ece8f5;
+    --dim:     #9a92b0;
+    --line:    #2e2940;
+    --accent:  #d98cae;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.6 ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    padding: 2.5rem 1.5rem 5rem;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  h1 {
+    font-size: 1.6rem; margin: 0 0 .3rem;
+    letter-spacing: -.01em;
+  }
+  .sub { color: var(--dim); margin: 0 0 2rem; }
+  .sub a { color: var(--accent); }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+  }
+  .mermaid { text-align: center; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 1.25rem;
+    font-size: .87rem; color: var(--dim);
+  }
+  .legend b { color: var(--ink); font-weight: 600; }
+  .sw {
+    display: inline-block; width: .8rem; height: .8rem;
+    border-radius: 3px; vertical-align: -1px; margin-right: .4rem;
+  }
+  .note {
+    border-left: 3px solid var(--accent);
+    padding: .1rem 0 .1rem 1rem;
+    color: var(--dim);
+    margin: 1.5rem 0 0;
+    font-size: .9rem;
+  }
+  .note b { color: var(--ink); }
+  code {
+    background: #0d0b14; padding: .12em .4em; border-radius: 4px;
+    font-size: .85em; color: var(--accent);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>Protocol: Reunion — Decision Flowchart</h1>
+  <p class="sub">
+    Every choice that changes something later. Words live in
+    <a href="script.md">script.md</a>, notes on each decision live in
+    <a href="flowchart.md">flowchart.md</a>.
+  </p>
+
+  <div class="card">
+    <div class="legend">
+      <span><span class="sw" style="background:#2d5016"></span><b>Ending A</b> — Morning</span>
+      <span><span class="sw" style="background:#4a1220"></span><b>Ending B</b> — Replaced</span>
+      <span><span class="sw" style="background:#3d3520"></span><b>Ending C</b> — The Grey Rectangle</span>
+      <span><span class="sw" style="background:#1a2f4a"></span><b>Ending D</b> — Backwards (secret)</span>
+      <span><span class="sw" style="background:#5c1f2e"></span><b>D5</b> — the big one</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <!-- ─────────────────────────────────────────────────────────────────
+         EDIT THE DIAGRAM HERE. It's just text — mermaid redraws the
+         layout on reload. Syntax cheat-sheet:
+           A --> B              plain arrow
+           A -->|label| B       arrow with a label on it
+           A -.-> B             dashed arrow
+           X{"text"}            decision  (diamond)
+           X["text"]            step      (box)
+           X(["text"])          ending    (rounded)
+           <br/>                line break inside a label
+         ───────────────────────────────────────────────────────────── -->
+    <pre class="mermaid">
+flowchart TD
+    START([Nightmare: the wedding]) --> D1{"D1 — The bat's offer<br/>Accept or refuse?"}
+
+    D1 -->|Refuse| LOOP["She goes back to sleep.<br/>The nightmare restarts.<br/>He asks again, quieter."]
+    LOOP --> D1
+    D1 -->|Accept| GATHER
+
+    subgraph ACT1["ACT 1 — Strasbourg"]
+        GATHER{"D2 — Which of the three<br/>does she actually take?"}
+        GATHER --> ANCHORS["ANCHORS = 0 to 3<br/>follows her to the last line"]
+        ANCHORS --> D3{"D3 — Pet Delice?<br/>changes nothing, on purpose"}
+        D3 --> DOOR["The door in the wall"]
+    end
+
+    DOOR --> MIRROR
+
+    subgraph ACT2["ACT 2 — The Mirror Room"]
+        MIRROR{"D4 — Find the tells<br/>before she turns around?"}
+        MIRROR -->|"0-1 tells"| MEET_BLIND["Meets her COLD<br/>warmer scene, worse position"]
+        MIRROR -->|"2-3 tells"| MEET_WISE["Meets her SUSPICIOUS<br/>unlocks 3rd option at D5"]
+
+        MEET_BLIND --> OFFER
+        MEET_WISE --> OFFER
+
+        OFFER{"D5 — THE BIG ONE<br/>Lie down, or take his hand?"}
+    end
+
+    OFFER -->|"Lie down"| END_B(["ENDING B — Replaced"])
+    OFFER -->|"Take his hand"| CHASE
+    OFFER -->|"Refuse alone<br/>needs 2+ tells"| CHASE
+
+    subgraph ACT2B["ACT 2 — The Chase"]
+        CHASE["The chase"] --> D6{"D6 — Ask him why<br/>he's helping you?"}
+        D6 -->|"Ask"| KNOWS["'In every universe,<br/>I will love you'<br/>sets HEARD_IT"]
+        D6 -->|"Don't"| SILENT["He never says it.<br/>You never find out<br/>it was there."]
+        KNOWS --> D7
+        SILENT --> D7
+        D7{"D7 — Ask him to come with you?<br/>needs HEARD_IT"}
+    end
+
+    D7 -->|"Ask twice, then stay"| END_D(["ENDING D — Backwards<br/>secret"])
+    D7 -->|"Just go"| INDO
+
+    subgraph ACT3["ACT 3 — Indonesia"]
+        INDO{"D8 — Visit the memories,<br/>or straight for the door?"}
+        INDO --> MEM["MEMORIES = 0 to 3"]
+        MEM --> CONFRONT{"D9 — What she says<br/>when Mirror Chichi catches up"}
+        CONFRONT --> LASTDOOR["The way home"]
+    end
+
+    LASTDOOR --> D10{"D10 — The call"}
+    D10 -->|"Call, and say<br/>the wedding thing"| END_A(["ENDING A — Morning"])
+    D10 -->|"Call, say nothing"| END_C(["ENDING C — The Grey Rectangle"])
+    D10 -->|"Don't call"| END_C
+
+    CHASE -.->|"the bed is always there"| END_B
+    INDO -.-> END_B
+    LASTDOOR -.-> END_B
+
+    style END_A fill:#2d5016,stroke:#4a7d26,color:#fff
+    style END_B fill:#4a1220,stroke:#8a2740,color:#fff
+    style END_C fill:#3d3520,stroke:#6b5c38,color:#fff
+    style END_D fill:#1a2f4a,stroke:#2f5580,color:#fff
+    style OFFER fill:#5c1f2e,stroke:#a63a55,color:#fff
+    </pre>
+  </div>
+
+  <p class="note">
+    <b>The bed is always there.</b> The dashed arrows are the same prompt, not
+    three different ones. From the moment Mirror Chichi makes her offer until the
+    last door — through the chase, through Indonesia — <code>Lie down</code> stays
+    on screen and is never disabled. Press it anywhere and you get Ending B
+    instantly, with no confirmation.
+  </p>
+
+</div>
+
+<script type="module">
+  import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs';
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      background:      '#1b1826',
+      primaryColor:    '#2a2438',
+      primaryTextColor:'#ece8f5',
+      primaryBorderColor:'#453c5e',
+      lineColor:       '#6d6288',
+      secondaryColor:  '#231f31',
+      tertiaryColor:   '#1b1826',
+      fontSize:        '14px',
+    },
+    flowchart: { curve: 'basis', nodeSpacing: 45, rankSpacing: 55, padding: 12 },
+  });
+</script>
+</body>
+</html>

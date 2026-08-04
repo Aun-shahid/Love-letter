@@ -1,0 +1,50 @@
+/**
+ * DriveCanvas — the road fills the same 680x470 viewport every other act uses,
+ * upscaled by CSS with smoothing off so it stays chunky next to the LPC sprites.
+ */
+
+.drive-canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 680 / 470;
+}
+
+.drive-canvas__surface {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #7e8b98;
+}
+
+/* The HUD is DOM, not canvas — same division of labour as the Phaser acts. */
+.drive-hud {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border: 1px solid rgba(232, 230, 223, 0.22);
+  border-radius: 999px;
+  background: rgba(18, 20, 24, 0.72);
+  color: #ded9cd;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.drive-hud__speed b {
+  font-size: 16px;
+  margin-right: 3px;
+}
+
+/* The odometer. Tabular numerals so the digits tick over like a real one —
+   it is the only instrument in the act that tells the truth. */
+.drive-hud__odo {
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}

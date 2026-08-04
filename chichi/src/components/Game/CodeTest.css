@@ -1,0 +1,233 @@
+/**
+ * The examination terminal.
+ *
+ * Everything else in this game is warm, painted and a bit dreamlike. This is
+ * the one screen that should look like a real institution bought it in 2009 and
+ * has not thought about it since: grey plastic, a green-on-charcoal CRT palette,
+ * a typeface with no opinions. The contrast is the joke, and it is also the
+ * point — this is the one room the mirror world cannot make prettier.
+ */
+
+.code-test {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 10, 12, 0.86);
+  padding: 12px;
+}
+
+.ct-frame {
+  width: min(620px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  background: #1b1f22;
+  border: 2px solid #313a3e;
+  border-radius: 4px;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.5), 0 18px 44px rgba(0, 0, 0, 0.6);
+  font-family: 'Courier New', ui-monospace, monospace;
+  color: #cfd8d3;
+}
+
+/* ---------------------------------------------------------------- */
+
+.ct-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 13px;
+  background: #232a2d;
+  border-bottom: 1px solid #313a3e;
+}
+
+.ct-title {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  color: #8fbf9f;
+}
+
+.ct-count {
+  font-size: 12px;
+  color: #7d8b86;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-pips {
+  display: flex;
+  gap: 4px;
+  padding: 9px 13px 0;
+}
+
+.pip {
+  width: 100%;
+  height: 4px;
+  background: #2c3438;
+  border-radius: 1px;
+}
+
+.pip.ok { background: #6fae82; }
+.pip.no { background: #b4635f; }
+
+/* ---------------------------------------------------------------- */
+
+.ct-body {
+  display: flex;
+  gap: 16px;
+  padding: 14px 14px 4px;
+  align-items: flex-start;
+}
+
+/* The sign column collapses on narrow viewports — the sign matters more than
+   its position, and at 680px wide the game itself is not much wider. */
+.ct-sign {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
+.ct-question { flex: 1 1 auto; min-width: 0; }
+
+.ct-prompt {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #e4ebe7;
+}
+
+.ct-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ct-option {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 11px;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  color: #cfd8d3;
+  background: #232a2d;
+  border: 1px solid #333d41;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.ct-option:hover:not(:disabled) {
+  background: #2b3438;
+  border-color: #4a585d;
+}
+
+.ct-option:disabled { cursor: default; }
+
+.ct-option kbd {
+  flex: 0 0 auto;
+  min-width: 17px;
+  padding: 1px 4px;
+  font-family: inherit;
+  font-size: 11px;
+  text-align: center;
+  color: #8b9993;
+  background: #171c1e;
+  border: 1px solid #3a454a;
+  border-radius: 2px;
+}
+
+/* Marked states. Green and red, because that is what the machine does — and
+   because the wrong one has to stay visible next to the right one or she never
+   sees what she actually confused it with. */
+.ct-option.right {
+  background: #23372a;
+  border-color: #4f8460;
+  color: #d6ecdc;
+}
+
+.ct-option.wrong {
+  background: #382424;
+  border-color: #8a4b48;
+  color: #eed6d4;
+}
+
+.ct-option.muted { opacity: 0.42; }
+
+/* ---------------------------------------------------------------- */
+
+.ct-mark {
+  padding: 10px 14px 14px;
+  border-top: 1px solid #2b3438;
+  margin-top: 10px;
+}
+
+.ct-verdict {
+  margin: 0 0 4px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ct-verdict.ok { color: #7cc191; }
+.ct-verdict.no { color: #cf7d78; }
+
+.ct-because {
+  margin: 0 0 11px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #9aa8a2;
+}
+
+.ct-next {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 15px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #10171a;
+  background: #8fbf9f;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.ct-next:hover { background: #a4d0b2; }
+
+.ct-next kbd {
+  font-family: inherit;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.ct-leave {
+  display: block;
+  margin: 0 14px 12px auto;
+  padding: 5px 11px;
+  font-family: inherit;
+  font-size: 11px;
+  color: #77837e;
+  background: none;
+  border: 1px solid #333d41;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.ct-leave:hover { color: #a7b3ae; border-color: #4a585d; }
+
+/* ---------------------------------------------------------------- */
+
+@media (max-width: 560px) {
+  .ct-body { flex-direction: column; align-items: center; }
+  .ct-sign { padding-bottom: 4px; }
+  .ct-question { width: 100%; }
+}

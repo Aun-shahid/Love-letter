@@ -1,0 +1,38 @@
+/**
+ * ActFour — Indonesia. Warm, wet and lit, after two acts of one dim bedroom.
+ */
+
+.act-four {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #120d16;
+}
+
+.act-four .phaser-wrap {
+  /* Positioning context for the HUD — see ActOne.css. */
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  aspect-ratio: 680 / 470;
+  margin: 0 auto;
+}
+
+.a4-objective {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 207, 138, 0.24);
+  border-radius: 999px;
+  background: rgba(20, 14, 12, 0.82);
+  color: #e7cfa8;
+  font-size: 13px;
+  pointer-events: none;
+  z-index: 30;
+}

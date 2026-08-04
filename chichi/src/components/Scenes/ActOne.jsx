@@ -25,6 +25,7 @@ import BedroomScene from '../../game/BedroomScene';
 import UIButton from '../Game/UIButton';
 import DialogueBox from '../Game/DialogueBox';
 import Inventory from '../Game/Inventory';
+import HealthBar from '../Game/HealthBar';
 import { ROOM_W, ROOM_H } from '../../data/roomLayouts';
 import { ACT1_DIALOGUES } from '../../data/dialogues';
 import bedroomMusic from '../../assets/music/bedroom.mp3';
@@ -209,6 +210,9 @@ const ActOne = () => {
       },
       batVisible: !s.flags.isDoorUnlocked,
       doorUnlocked: s.flags.isDoorUnlocked,
+      // Read once, when the scene builds: stage the opening on the bed only
+      // if she hasn't already woken up in this session.
+      asleep: !s.flags.hasWokenUp,
     };
   }, []);
 
@@ -248,6 +252,9 @@ const ActOne = () => {
 
     switch (phase) {
       case 'opening':
+        // She stirs, sits up on the edge of the bed and stands. The scene
+        // owns the choreography; we only say when.
+        window.__scene?.wakeUp?.();
         setFlag('hasWokenUp', true);
         setStoryPhase('exploration');
         break;
@@ -289,6 +296,7 @@ const ActOne = () => {
           isFrozen={isFrozen}
           getWorldState={getWorldState}
         />
+        <HealthBar />
       </div>
 
       {/* Prompt for whatever is in reach */}

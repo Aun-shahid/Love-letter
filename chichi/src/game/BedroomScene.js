@@ -15,10 +15,11 @@
  */
 
 import Phaser from 'phaser';
+import TileGrid from './TileGrid';
 import {
   ROOM_W, ROOM_H, WALL_H, ZOOM, BEDROOM, BEDROOM_RUGS, BEDROOM_SPOTS,
   WALL_TILE, FLOOR_TILE, ATTIC_SLOPE, WINDOW, DOOR_POS, DOOR_NORMAL, DOOR_MAGIC,
-  INTERACT_RANGE, spotCentre,
+  INTERACT_RANGE, spotCentre, BED, SLEEP, PLAYER_SCALE,
 } from '../data/roomLayouts';
 
 const T = 32;                 // source tile size
@@ -75,8 +76,13 @@ export default class BedroomScene extends Phaser.Scene {
     this.load.image('lpc', a.lpc);
     this.load.image('mem', a.mem);
     this.load.image('memwalls', a.memwalls);
+    // What's outside. Generated; see tools/gen-asset.mjs --preset window-strasbourg.
+    this.load.image('street', a.street);
     this.load.spritesheet('chichi_walk', a.walk, { frameWidth: 64, frameHeight: 64 });
     this.load.spritesheet('chichi_idle', a.idle, { frameWidth: 64, frameHeight: 64 });
+    // Only frames 0-2 of each row are drawn. Row 2 frame 2 is her sitting
+    // upright with her knees up — the pose for perching on the bed's edge.
+    this.load.spritesheet('chichi_sit', a.sit, { frameWidth: 64, frameHeight: 64 });
     // 320x32 sheet of 32px frames — must be a spritesheet, not an image,
     // or the whole strip renders and the crop fights the origin.
     this.load.spritesheet('delice', a.delice, { frameWidth: 32, frameHeight: 32 });
@@ -93,6 +99,11 @@ export default class BedroomScene extends Phaser.Scene {
     this.buildFurniture();
     this.buildPlayer();
     this.buildInteractables();
+    this.buildSleeper();
+
+    // Tile targeting. She acts on the tile she faces, not on whatever happens
+    // to be nearest — see game/TileGrid.js. G toggles the full grid.
+    this.grid = new TileGrid(this);
 
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys('W,A,S,D,E');
@@ -133,18 +144,16 @@ export default class BedroomScene extends Phaser.Scene {
     shade.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.34, 0.34, 0, 0);
     shade.fillRect(0, WALL_H, ROOM_W, 26);
 
-    // Night sky behind the window. The sheet's window piece is a frame and
-    // curtains on transparency — without this it's drapes hanging over nothing.
+    // Her street, seen from an upstairs window. The glass rect is derived
+    // from the frame's measured aperture, so the view can't drift out of the
+    // frame the way a hardcoded rect did the moment the window moved.
     const gl = WINDOW.glass;
-    this.add.rectangle(gl.x, gl.y, gl.w, gl.h, WINDOW.sky).setOrigin(0, 0).setDepth(4);
-    // Stars only. There was a soft glow ellipse under the glass here; with the
-    // curtains cropped off it had nothing to sit behind and read as a smudge
-    // on the wall.
-    const sky = this.add.graphics().setDepth(5);
-    sky.fillStyle(0xffffff, 0.9);
-    for (const [sxp, syp] of WINDOW.stars) {
-      sky.fillRect(gl.x + sxp, gl.y + syp, 2, 2);
-    }
+    this.add.image(gl.x, gl.y, 'street')
+      .setOrigin(0, 0).setDisplaySize(gl.w, gl.h).setDepth(4);
+
+    // A cold pane over it, so the glass reads as glass rather than a hole.
+    this.add.rectangle(gl.x, gl.y, gl.w, gl.h, 0x8fb4d8, 0.09)
+      .setOrigin(0, 0).setDepth(5);
 
     // The attic slope. Her room is under the roof, so the ceiling comes down
     // on the window side; the hypotenuse reads as the rafter line.
@@ -317,7 +326,11 @@ export default class BedroomScene extends Phaser.Scene {
      * to reopen the instant it closed while she stood next to the Bat.
      */
     this.spots = [
-      ...BEDROOM_SPOTS.map((s) => ({ ...s, centre: spotCentre(s) })),
+      // Furniture carries its rect: tile overlap beats centre-distance for
+      // anything taller than a tile. See TileGrid.pick.
+      ...BEDROOM_SPOTS.map((s) => ({
+        ...s, centre: spotCentre(s), rect: [s.x, s.y, s.w, s.h],
+      })),
       { id: 'bat', label: 'Talk to the Bat', centre: { ...BAT_POS } },
       { id: 'delice', label: 'Delice', centre: { ...CAT_POS } },
       {
@@ -329,11 +342,118 @@ export default class BedroomScene extends Phaser.Scene {
   }
 
   /* ---------------------------------------------------------------- */
+  /* Asleep                                                            */
+  /* ---------------------------------------------------------------- */
+
+  /**
+   * Stage the opening: Chichi asleep on the bed, breathing.
+   *
+   * Skipped entirely when she's already awake, so a debug jump or a restored
+   * session drops her on the floor mid-room the way it always did.
+   */
+  buildSleeper() {
+    if (!this.bridge.getWorldState().asleep) return;
+
+    // The bed's own duvet, cropped and re-drawn above her.
+    const dv = cropPixels(this, 'bed_duvet', SLEEP.duvet.sheet, ...SLEEP.duvet.px);
+    const bedDepth = 10 + BED.y + BED.px[3] * ZOOM;
+
+    this.sleeper = this.add.sprite(SLEEP.x, SLEEP.top, 'chichi_idle', ROW.down * COLS)
+      .setOrigin(0.5, 0).setScale(PLAYER_SCALE).setDepth(bedDepth + 1);
+
+    this.duvet = this.add.image(SLEEP.duvet.x, SLEEP.duvet.y, dv)
+      .setOrigin(0, 0).setScale(ZOOM).setDepth(bedDepth + 2);
+
+    // Breathing. Small enough to be felt rather than noticed.
+    this.tweens.add({
+      targets: this.sleeper, y: SLEEP.top + 1.6,
+      duration: 2600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
+    });
+
+    this.zzz = [0, 1, 2].map((i) => {
+      const z = this.add.text(SLEEP.x + 20, SLEEP.top + 8, 'z', {
+        fontFamily: 'monospace', fontSize: '13px', color: '#b9a7d8',
+      }).setOrigin(0.5, 1).setDepth(bedDepth + 3).setAlpha(0);
+      this.tweens.add({
+        targets: z, y: SLEEP.top - 22, x: SLEEP.x + 34,
+        alpha: { from: 0.85, to: 0 },
+        duration: 2700, delay: i * 900, repeat: -1, ease: 'Sine.easeOut',
+      });
+      return z;
+    });
+
+    // She isn't standing in the room yet, so nor is her name tag. The body is
+    // off so nothing in the physics step drags the sprite around underneath
+    // the scripted moves; wakeUp() resets and re-enables it at the end.
+    this.player.setVisible(false);
+    this.player.body.enable = false;
+    this.playerLabel.setVisible(false);
+    this.cutscene = true;
+  }
+
+  /**
+   * Wake her: a stir, then she sits up on the edge of the bed, then stands.
+   *
+   * Driven from ActOne when the opening dialogue finishes, rather than on a
+   * timer here — the scene doesn't own story state.
+   */
+  wakeUp() {
+    if (!this.sleeper) return;      // already awake, or she never slept
+    this.tweens.killTweensOf(this.sleeper);
+
+    // A shudder — she is coming out of the nightmare, not a nap.
+    this.tweens.add({
+      targets: this.sleeper, x: SLEEP.x + 2.5,
+      duration: 85, yoyo: true, repeat: 2, ease: 'Sine.easeInOut',
+    });
+    this.zzz.forEach((z) => { this.tweens.killTweensOf(z); z.destroy(); });
+    this.zzz = [];
+
+    // Sits up. Removing the overlay is invisible — the bed's own duvet is
+    // identical and directly underneath it.
+    this.time.delayedCall(560, () => {
+      this.sleeper.destroy(); this.sleeper = null;
+      this.duvet.destroy(); this.duvet = null;
+
+      this.player.setPosition(SLEEP.sitAt.x, SLEEP.sitAt.y).setVisible(true).setAlpha(0);
+      this.player.anims.stop();
+      this.player.setTexture('chichi_sit', ROW.down * COLS + 2);
+      this.playerLabel.setVisible(true).setAlpha(0);
+      this.tweens.add({ targets: [this.player, this.playerLabel], alpha: 1, duration: 260 });
+    });
+
+    // Stands and steps clear of the bed, then hands control back.
+    this.time.delayedCall(2000, () => {
+      this.facing = 'down';
+      this.player.anims.play('walk_down');
+      this.tweens.add({
+        targets: this.player, x: SLEEP.standAt.x, y: SLEEP.standAt.y,
+        duration: 700, ease: 'Sine.easeInOut',
+        onComplete: () => {
+          this.player.anims.play('idle_down');
+          this.player.body.enable = true;
+          this.player.body.reset(this.player.x, this.player.y);
+          this.cutscene = false;
+        },
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------------- */
   /* Loop                                                              */
   /* ---------------------------------------------------------------- */
 
   update() {
     if (!this.player) return;
+
+    // While the opening is playing, the scene animates her, not the input
+    // loop. Without this the `idle_*` call below overwrites the sitting frame
+    // on the very next tick.
+    if (this.cutscene) {
+      this.player.setDepth(10 + this.player.y);
+      this.playerLabel.setPosition(this.player.x, this.player.y + 6);
+      return;
+    }
 
     const frozen = this.bridge.isFrozen();
     const body = this.player.body;
@@ -381,17 +501,18 @@ export default class BedroomScene extends Phaser.Scene {
     this.doorMagic.setVisible(world.doorUnlocked);
     this.magicGlow.setVisible(world.doorUnlocked);
 
-    let best = null;
-    let bestD = Infinity;
-    for (const s of this.spots) {
-      if (world.taken[s.id]) continue;
-      if (s.id === 'bat' && !world.batVisible) continue;
+    // Candidates first, then let the grid decide which one she's pointing at.
+    const live = this.spots
+      .filter((s) => !world.taken[s.id])
+      .filter((s) => s.id !== 'bat' || world.batVisible)
+      .map((s) => ({ ...s, c: s.centre, rect: s.rect }));
 
+    this.grid.update(this.player, this.facing, false);
+    const hit = this.grid.pick(live);
+    // Re-draw with the cursor lit now that we know whether it's on something.
+    this.grid.update(this.player, this.facing, !!hit);
 
-      const c = s.centre;
-      const d = Phaser.Math.Distance.Between(this.player.x, this.player.y, c.x, c.y);
-      if (d < INTERACT_RANGE && d < bestD) { best = { ...s, centre: c }; bestD = d; }
-    }
+    const best = hit ? { ...hit, centre: hit.c } : null;
 
     if (best?.id !== this.nearSpot?.id) {
       this.nearSpot = best;

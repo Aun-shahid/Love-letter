@@ -1,0 +1,14 @@
+[LPC] Cats and Dogs
+  https://opengameart.org/content/lpc-cats-and-dogs
+  Artist:  bluecarrot16
+  Licence: CC-BY 3.0 / GPL 3.0 / GPL 2.0 / OGA-BY 3.0
+  Please link to OpenGameArt if this ships.
+
+lpc-cat.png is the original download, unmodified (512x256).
+white/ginger/brown/grey.png are slices of it, as drawn — no recolouring.
+Each is 96x128: 3 walk frames across, 4 direction rows down, in the game's
+own ROW order (up, left, down, right). The "right" row is the sheet's side
+view mirrored, which is how the pack intends it.
+
+Chosen over the CatPackFree sheet Delice uses because that one is idle-only;
+this has real walk cycles, which is what lets a cat lead someone somewhere.

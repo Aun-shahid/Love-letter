@@ -274,6 +274,9 @@
 
 /* Phaser owns the canvas and its own scaling (Scale.FIT). */
 .phaser-wrap {
+  /* Positioning context for the HUD — the health bar has to sit over the
+     game view, not over the page, which is a lot wider than the canvas. */
+  position: relative;
   width: 100%;
   max-width: 1000px;
   aspect-ratio: 680 / 470;
@@ -314,4 +317,13 @@
   font-weight: bold;
   font-size: 0.7rem;
   text-align: center;
+}
+
+/* The mute toggle. Duplicated from ActOne.css on purpose — relying on another
+   act's stylesheet to position a button in this one only works for as long as
+   both acts happen to be bundled together. */
+.act-two .music-toggle-btn {
+  position: fixed !important;
+  top: 20px;
+  right: 20px;
 }

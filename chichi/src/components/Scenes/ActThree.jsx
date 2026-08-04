@@ -1,172 +1,207 @@
 /**
- * ActThree — "The Reunion"
+ * ActThree — The Corridor of Days.
  *
- * After the painted world, everything here is deliberately imperfect: the sun
- * is coming up badly, the waves don't loop cleanly, and he is asleep on a
- * beach in jeans because of course he is.
+ * Plays acts.md ACT 3; the lines live in data/chapter3.js and the world in
+ * game/CorridorScene.js. Short by design — acts.md says five minutes, "it's a
+ * corridor, not a level."
  *
- * Walk right. Wake him up. Read the letter you earned.
+ * WHAT THE ACT IS FOR
+ *   It teaches the rule the back half of the game turns on, without anyone
+ *   giving a speech: some days are real and some are Mirror Chichi's copies,
+ *   and the copies are always slightly better than the day actually was.
+ *
+ * 💍 The chipped earring catches the light on real doors. Carrying it makes
+ *   this quick. Not carrying it means opening doors and finding out, which is
+ *   slower and worse — which is the whole point of the keepsake system.
+ *
+ * Nothing here is a hard lock. Wrong doors cost time; the creatures cost half
+ * a heart. There is no way to fail this corridor.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import useGameStore from '../../store/useGameStore';
-import usePlayerMovement from '../../hooks/usePlayerMovement';
-import Player from '../Game/Player';
-import Cat from '../Game/cat';
-import Letter from '../Game/Letter';
+import PhaserGame from '../Game/PhaserGame';
+import CorridorScene from '../../game/CorridorScene';
 import DialogueBox from '../Game/DialogueBox';
-import { ACT3_DIALOGUES } from '../../data/dialogues';
-// Placeholder sprite for Nienie — Chichi's own sheet until his is generated.
-import nienieSprite from '../../assets/chichi/standard/sit.png';
+import Inventory from '../Game/Inventory';
+import HealthBar from '../Game/HealthBar';
+import { ROOM_W, ROOM_H } from '../../data/roomLayouts';
+import { CHAPTER3 } from '../../data/chapter3';
 import './ActThree.css';
 
-const BOUNDS = { minX: 30, maxX: 540, minY: 300, maxY: 430 };
-const NIENIE_X = 470;
-const WAKE_RANGE = 78;
+const ActThree = () => {
+  const { startDialogue, isDialogueActive, nextAct, collectibles } = useGameStore();
 
-const ActThree = ({ onReplay }) => {
-  const {
-    playerPosition,
-    setPlayerPosition,
-    startDialogue,
-    isDialogueActive,
-    flags,
-    setFlag,
-    resetGame,
-  } = useGameStore();
+  const [phase, setPhase] = useState('arrival');
+  const [opened, setOpened] = useState([]);
+  const [nearSpot, setNearSpot] = useState(null);
 
-  const [phase, setPhase] = useState('arriving');
-  const [showLetter, setShowLetter] = useState(false);
-  const [catPosition, setCatPosition] = useState({ x: 70, y: 415 });
+  const phaseRef = useRef(phase);
+  useEffect(() => { phaseRef.current = phase; });
 
-  // Start her at the left edge, walking in.
+  // The scene reads this every frame; a render closure would keep offering
+  // doors she has already been through.
+  const openedRef = useRef(opened);
+  useEffect(() => { openedRef.current = opened; });
+
+  // The "Ow" beat is flavour, not feedback — the hearts and the screen shake
+  // are the feedback. Firing it on every contact turns a five-minute corridor
+  // into a dialogue box you keep having to dismiss, so it plays once.
+  const hurtShownRef = useRef(false);
+
+  const scene = () => (typeof window !== 'undefined' ? window.__scene : null);
+  const hasEarrings = collectibles.toothEarrings;
+
+  /* ---------------------------------------------------------------- */
+
   useEffect(() => {
-    setPlayerPosition(60, 400);
-  }, [setPlayerPosition]);
-
-  // Opening narration
-  useEffect(() => {
-    if (phase !== 'arriving') return;
+    if (phase !== 'arrival') return;
     const t = setTimeout(() => {
-      startDialogue([
-        ...ACT3_DIALOGUES.arrival.narrator.description,
-        ...ACT3_DIALOGUES.arrival.chichi.reaction,
-      ]);
-    }, 900);
+      startDialogue([...CHAPTER3.arrival.narrator, ...CHAPTER3.arrival.chichi]);
+    }, 800);
     return () => clearTimeout(t);
   }, [phase, startDialogue]);
 
-  const canMove = !isDialogueActive && !showLetter &&
-    (phase === 'walking' || phase === 'noticed');
+  const isFrozen = useCallback(
+    () => useGameStore.getState().isDialogueActive || phaseRef.current === 'arrival',
+    [],
+  );
 
-  usePlayerMovement({ enabled: canMove, bounds: BOUNDS });
+  const getWorldState = useCallback(() => ({ opened: openedRef.current }), []);
 
-  // Delice ambles along behind
-  useEffect(() => {
-    const id = setInterval(() => {
-      setCatPosition((c) => ({
-        x: c.x + (playerPosition.x - 52 - c.x) * 0.03,
-        y: c.y + (playerPosition.y + 16 - c.y) * 0.03,
-      }));
-    }, 60);
-    return () => clearInterval(id);
-  }, [playerPosition.x, playerPosition.y]);
+  /* ---------------------------------------------------------------- */
 
-  // Getting close enough to see him properly
-  useEffect(() => {
-    if (phase !== 'walking') return;
-    if (Math.abs(playerPosition.x - NIENIE_X) < 150) {
-      setPhase('noticed');
-      startDialogue(ACT3_DIALOGUES.approach.chichi.reaction);
-    }
-  }, [playerPosition.x, phase, startDialogue]);
-
-  // Close enough to wake him
-  const canWake = phase === 'noticed' &&
-    Math.abs(playerPosition.x - NIENIE_X) < WAKE_RANGE &&
-    !isDialogueActive;
-
-  const wakeHim = useCallback(() => {
-    if (!canWake) return;
-    setPhase('waking');
-    setFlag('hasWokenNienie', true);
-    startDialogue([
-      ...ACT3_DIALOGUES.reunion.nienie.wakeUp,
-      ...ACT3_DIALOGUES.reunion.chichi.response,
-      ...ACT3_DIALOGUES.reunion.together.ending,
-    ]);
-  }, [canWake, setFlag, startDialogue]);
-
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key.toLowerCase() === 'e' && canWake) {
-        e.preventDefault();
-        wakeHim();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [canWake, wakeHim]);
-
-  const handleDialogueEnd = useCallback(() => {
-    if (phase === 'arriving') {
-      setPhase('walking');
+  const handleInteract = useCallback((id) => {
+    // Fired by the scene on contact with a creature, not by a keypress.
+    if (id === 'hurt') {
+      const live = useGameStore.getState();
+      if (hurtShownRef.current || live.isDialogueActive || phaseRef.current === 'arrival') return;
+      hurtShownRef.current = true;
+      startDialogue(CHAPTER3.hurt);
+      setPhase('hurt');
       return;
     }
-    if (phase === 'noticed') return; // stay put until she walks over
-    if (phase === 'waking') {
-      setFlag('reunionComplete', true);
-      setTimeout(() => setShowLetter(true), 800);
-    }
-  }, [phase, setFlag]);
 
-  const handleReplay = useCallback(() => {
-    resetGame();
-    onReplay?.();
-  }, [resetGame, onReplay]);
+    if (useGameStore.getState().isDialogueActive) return;
+
+    if (id.startsWith('door_')) {
+      const i = Number(id.slice(5));
+      const door = scene()?.doors?.[i];
+      if (!door) return;
+
+      setOpened((o) => (o.includes(i) ? o : [...o, i]));
+
+      if (door.exit) {
+        startDialogue(CHAPTER3.theEnd);
+        setPhase('leaving');
+        return;
+      }
+      startDialogue(door.real ? CHAPTER3.real : CHAPTER3.copies[door.copy]);
+      setPhase(door.real ? 'openedReal' : 'openedCopy');
+    }
+  }, [startDialogue]);
+
+  const handleDialogueEnd = useCallback(() => {
+    const p = phaseRef.current;
+
+    if (p === 'arrival') {
+      // She has seen the passage and counted the doors; now the dark shuts
+      // down to what one person can actually see. Runs under the next lines
+      // rather than before them, so it plays as a realisation, not a wipe.
+      scene()?.closeIn();
+
+      // The tell, or the lack of it. Either way she learns how the corridor
+      // works before she's asked to choose in it.
+      if (hasEarrings) {
+        scene()?.revealReal();
+        startDialogue(CHAPTER3.earringsTell);
+      } else {
+        startDialogue(CHAPTER3.noEarrings);
+      }
+      setPhase('told');
+      return;
+    }
+    if (p === 'leaving') { nextAct(); return; }
+    setPhase('exploring');
+  }, [hasEarrings, startDialogue, nextAct]);
+
+  /* ---------------------------------------------------------------- */
+  /* Debug jumps                                                       */
+  /* ---------------------------------------------------------------- */
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    window.__act3 = (target) => {
+      useGameStore.getState().endDialogue();
+      // Every jump except 'arrival' lands after the dark has closed. Without
+      // this the cave stays lit at its arrival width for the rest of the act
+      // and none of the torchlight reads.
+      if (target === 'arrival') scene()?.openWide();
+      else scene()?.closeIn(true);
+
+      switch (target) {
+        case 'arrival':
+          setOpened([]); hurtShownRef.current = false; setPhase('arrival'); break;
+        case 'tell':
+          if (hasEarrings) scene()?.revealReal();
+          startDialogue(hasEarrings ? CHAPTER3.earringsTell : CHAPTER3.noEarrings);
+          setPhase('told'); break;
+        case 'copy':
+          startDialogue(CHAPTER3.copies[0]); setPhase('openedCopy'); break;
+        case 'real':
+          startDialogue(CHAPTER3.real); setPhase('openedReal'); break;
+        case 'exit':
+          startDialogue(CHAPTER3.theEnd); setPhase('leaving'); break;
+        default:
+          setPhase(target);
+      }
+    };
+    return () => { delete window.__act3; };
+  }, [hasEarrings, startDialogue]);
+
+  /* ---------------------------------------------------------------- */
+
+  const hint = (() => {
+    if (isDialogueActive || phase === 'arrival') return null;
+    if (!opened.length) {
+      // No "walk right" — the cave climbs and drops, so the only honest
+      // direction to give is "follow it". Both lines name the torches, because
+      // in the dark they are the only thing separating a door she can open
+      // from the several hundred she can't.
+      return hasEarrings
+        ? 'Torches mark the ones that open. The real ones also catch the light.'
+        : 'Torches mark the ones that open. You have to open them to know.';
+    }
+    return `${opened.length} of 906. The way out is somewhere ahead.`;
+  })();
 
   return (
     <div className="act-three">
-      {/* Sky, sea, sand */}
-      <div className="a3-sky" />
-      <div className="a3-sun" />
-      <div className="a3-sea">
-        <div className="a3-wave w1" />
-        <div className="a3-wave w2" />
-        <div className="a3-wave w3" />
+      <div className="phaser-wrap">
+        {/* width/height are the VIEWPORT, not the world — the corridor is
+            five screens wide and CorridorScene sets its own camera bounds. */}
+        <PhaserGame
+          scene={CorridorScene}
+          sceneKey="Corridor"
+          width={ROOM_W}
+          height={ROOM_H}
+          onInteract={handleInteract}
+          onNearChange={setNearSpot}
+          isFrozen={isFrozen}
+          getWorldState={getWorldState}
+        />
+        <HealthBar />
       </div>
 
-      <div className="a3-scene">
-        <div className="a3-sand" />
-
-        {/* Him. Asleep. In jeans.
-            Placeholder: reuses Chichi's LPC sheet until a Nienie character is
-            generated. `sit` reads as dozing on the sand; swap the import and
-            the frame offsets once his own spritesheet exists. */}
-        <div className={`a3-nienie ${phase === 'waking' || phase === 'done' ? 'awake' : ''}`}>
-          <div
-            className="a3-nienie-sprite"
-            style={{ backgroundImage: `url(${nienieSprite})` }}
-          />
-          {phase !== 'waking' && phase !== 'done' && <div className="a3-zzz">💤</div>}
-          <div className="a3-nienie-label">Nienie</div>
+      {nearSpot && !isDialogueActive && (
+        <div className="interact-prompt-fixed">
+          <kbd>E</kbd> {nearSpot.label}
         </div>
+      )}
 
-        <Cat position={catPosition} visible />
-        <Player />
+      {hint && <div className="a3-objective">{hint}</div>}
 
-        {canWake && (
-          <button type="button" className="a3-wake-prompt" onClick={wakeHim}>
-            Press <kbd>E</kbd> — wake him up
-          </button>
-        )}
-
-        {phase === 'walking' && !isDialogueActive && (
-          <div className="a3-hint">He&apos;s down the beach. Walk to him. →</div>
-        )}
-      </div>
-
-      {showLetter && <Letter variant="real" onReplay={handleReplay} />}
+      <Inventory />
 
       <DialogueBox onDialogueEnd={handleDialogueEnd} />
     </div>

@@ -622,6 +622,9 @@
    ========================================== */
 
 .phaser-wrap {
+  /* Positioning context for the HUD — the health bar has to sit over the
+     game view, not over the page, which is a lot wider than the canvas. */
+  position: relative;
   width: 100%;
   max-width: 1100px;
   aspect-ratio: 880 / 600;

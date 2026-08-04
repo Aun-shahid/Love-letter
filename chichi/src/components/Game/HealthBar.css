@@ -1,0 +1,93 @@
+/**
+ * HealthBar — hearts, top-left of the game view.
+ *
+ * Sits above the Phaser canvas but below the dialogue box, so a conversation
+ * always wins the screen.
+ */
+
+.health-bar {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 40;
+  display: flex;
+  gap: 5px;
+  padding: 6px 9px;
+  border: 1px solid rgba(255, 145, 175, 0.22);
+  border-radius: 8px;
+  background: rgba(18, 12, 22, 0.55);
+  backdrop-filter: blur(3px);
+  pointer-events: none;
+  transition: transform 0.09s ease-out;
+}
+
+.hb-heart {
+  width: 26px;
+  height: auto;
+  display: block;
+  /* Keeps the 1x1 rects on exact pixel edges when the bar is scaled. */
+  shape-rendering: crispEdges;
+}
+
+.hb-line { fill: #2b0d1a; }
+.hb-fill { fill: #ff4d6d; }
+.hb-shine { fill: #ffa8bd; }
+.hb-empty { fill: #4a2c3a; }
+
+/* --- taking a hit ------------------------------------------------------- */
+
+.health-bar.is-hit {
+  animation: hb-shake 0.4s steps(2, end);
+}
+
+@keyframes hb-shake {
+  0%   { transform: translate(0, 0); }
+  20%  { transform: translate(-3px, 1px); }
+  40%  { transform: translate(3px, -1px); }
+  60%  { transform: translate(-2px, -1px); }
+  80%  { transform: translate(2px, 1px); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Last heart. A slow pulse, not a strobe — this game is quiet. */
+.health-bar.is-low .hb-fill { animation: hb-pulse 1.15s ease-in-out infinite; }
+.health-bar.is-low .hb-shine { animation: hb-pulse 1.15s ease-in-out infinite; }
+
+@keyframes hb-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+
+/* --- screen feedback ---------------------------------------------------- */
+
+.hb-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 39;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 0, 40, 0) 42%,
+    rgba(255, 0, 40, 0.32) 78%,
+    rgba(140, 0, 25, 0.6) 100%
+  );
+  transition: opacity 0.35s ease-out;
+}
+
+.hb-vignette.is-hit { opacity: 1; transition: opacity 0.06s ease-in; }
+
+/* Held, not flashed — being down is a state, not an event. */
+.hb-vignette.is-down { opacity: 0.85; animation: hb-down 2.4s ease-in-out infinite; }
+
+@keyframes hb-down {
+  0%, 100% { opacity: 0.65; }
+  50%      { opacity: 0.95; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .health-bar.is-hit,
+  .health-bar.is-low .hb-fill,
+  .health-bar.is-low .hb-shine,
+  .hb-vignette.is-down { animation: none; }
+}

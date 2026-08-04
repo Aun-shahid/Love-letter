@@ -1,0 +1,3 @@
+kenney-city.png — "Roguelike Modern City" by Kenney (kenney.nl)
+Licence: CC0 / public domain. No attribution required; given anyway.
+Downloaded 2026-08 for Act 7's town. 37x28 tiles of 16px.

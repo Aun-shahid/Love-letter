@@ -80,8 +80,39 @@ const initialState = {
   // ACT 2 — THE HOUSE THAT SAID YES
   // ============================================
 
-  // Sub-phase within Act 2, drives the scene state machine
-  act2Phase: 'entering',
+  // ============================================
+  // HEALTH — hearts, counted in HALVES
+  // ============================================
+  //
+  // Stored as half-hearts so a hit can take half of one: 6 = three full
+  // hearts. Everything that reads this converts back at the last moment;
+  // see components/Game/HealthBar.jsx.
+  maxHealth: 6,
+  health: 6,
+
+  // Bumped on every hit. The UI watches it to fire the flash — a plain
+  // health drop can't be watched reliably, because two hits that land on the
+  // same value would look like no change at all.
+  damageNonce: 0,
+
+  // Timestamp; further damage is ignored until then. Without it a collision
+  // handler firing every frame empties the whole bar in a quarter second.
+  invulnerableUntil: 0,
+
+  // True at zero hearts. Deliberately NOT a game-over: the acts decide what
+  // it costs, and per the design it should be a setback, never a wall.
+  isDown: false,
+
+  // Bumped on every reset or debug jump. Acts are keyed on it, so a jump
+  // remounts the scene rather than reusing one built for the old state —
+  // otherwise restarting Act 1 left Chichi standing where she was instead of
+  // back asleep on the bed.
+  runId: 0,
+
+  // Sub-phase within Act 2, drives the scene state machine. Must match the
+  // opening phase ActTwo waits on, or the act loads with no dialogue and no
+  // freeze — see components/Scenes/ActTwo.jsx.
+  act2Phase: 'arrival',
 
   // The three real things, stolen and hidden among perfect copies.
   // Recovering all three unravels the painted world.
@@ -129,8 +160,19 @@ const useGameStore = create(
       /**
        * Progress to the next act
        */
+      /**
+       * Act 4 hands straight to Act 6.
+       *
+       * Act 5 ("His City") is not written — reference-material.md is still
+       * waiting on the one thing only Nienie can answer, which is where he
+       * actually lives. Until that lands, walking out of Indonesia into a
+       * placeholder screen is worse than walking into the next real act, so
+       * 5 is skipped rather than stubbed. Put it back the moment Act 5 exists.
+       */
       nextAct: () => set((state) => {
-        const nextActNum = Math.min(state.currentAct + 1, 3);
+        const skipUnbuilt = { 4: 6 };
+        const nextActNum = skipUnbuilt[state.currentAct]
+          ?? Math.min(state.currentAct + 1, 8);
         return {
           currentAct: nextActNum,
           currentScene: 'entering', // Reset to first scene of new act
@@ -202,6 +244,61 @@ const useGameStore = create(
         currentDialogueIndex: 0,
         dialogueQueue: [],
       }),
+
+      // ============================================
+      // HEALTH
+      // ============================================
+
+      /**
+       * Take damage, in HALF-hearts. `damage(1)` is half a heart.
+       *
+       * Ignored while invulnerable, so a per-frame collision handler can call
+       * this freely without draining the bar instantly.
+       *
+       * @param {number} halves      half-hearts to remove (default 1)
+       * @param {number} iframes     ms of invulnerability granted (default 900)
+       * @returns {boolean} whether the hit actually landed
+       */
+      damage: (halves = 1, iframes = 900) => {
+        const s = get();
+        const now = Date.now();
+        if (now < s.invulnerableUntil || s.health <= 0) return false;
+
+        const health = Math.max(0, s.health - halves);
+        set({
+          health,
+          isDown: health === 0,
+          damageNonce: s.damageNonce + 1,
+          invulnerableUntil: now + iframes,
+        });
+        return true;
+      },
+
+      /** Restore half-hearts, capped at maxHealth. Clears `isDown`. */
+      heal: (halves = 1) => set((s) => {
+        const health = Math.min(s.maxHealth, s.health + halves);
+        return { health, isDown: health === 0 };
+      }),
+
+      /** Back to full. */
+      restoreHealth: () => set((s) => ({
+        health: s.maxHealth, isDown: false, invulnerableUntil: 0,
+      })),
+
+      /**
+       * Change the size of the bar, in whole hearts. Gaining a heart fills it;
+       * losing one clamps current health so the bar can't overflow.
+       */
+      setMaxHearts: (hearts) => set((s) => {
+        const maxHealth = Math.max(1, Math.round(hearts)) * 2;
+        const health = maxHealth > s.maxHealth
+          ? s.health + (maxHealth - s.maxHealth)     // a new heart arrives full
+          : Math.min(s.health, maxHealth);
+        return { maxHealth, health, isDown: health === 0 };
+      }),
+
+      /** True while a recent hit is still granting invulnerability. */
+      isInvulnerable: () => Date.now() < get().invulnerableUntil,
 
       // ============================================
       // FLAG MANAGEMENT
@@ -443,7 +540,7 @@ const useGameStore = create(
       /**
        * Reset game to initial state
        */
-      resetGame: () => set(initialState),
+      resetGame: () => set((s) => ({ ...initialState, runId: s.runId + 1 })),
       
       /**
        * Debug: Skip to specific act with appropriate flags
@@ -458,7 +555,40 @@ const useGameStore = create(
             hasTalkedToDelice: true,
             isDoorUnlocked: true,
           },
+          4: {
+            hasWokenUp: true,
+            hasTalkedToBat: true,
+            hasMetDelice: true,
+            hasTalkedToDelice: true,
+            isDoorUnlocked: true,
+            hasEnteredVoid: true,
+            hasHitDistance: true,
+            puzzleStarted: true,
+            puzzleSolved: true,
+          },
           3: {
+            hasWokenUp: true,
+            hasTalkedToBat: true,
+            hasMetDelice: true,
+            hasTalkedToDelice: true,
+            isDoorUnlocked: true,
+            hasEnteredVoid: true,
+            hasHitDistance: true,
+            puzzleStarted: true,
+            puzzleSolved: true,
+          },
+          6: {
+            hasWokenUp: true,
+            hasTalkedToBat: true,
+            hasMetDelice: true,
+            hasTalkedToDelice: true,
+            isDoorUnlocked: true,
+            hasEnteredVoid: true,
+            hasHitDistance: true,
+            puzzleStarted: true,
+            puzzleSolved: true,
+          },
+          7: {
             hasWokenUp: true,
             hasTalkedToBat: true,
             hasMetDelice: true,
@@ -471,10 +601,17 @@ const useGameStore = create(
           },
         };
         
-        set({
+        // Sub-phases go back to the top of their act too, otherwise jumping
+        // out of Act 2 and back in lands you mid-scene with stale visuals.
+        set((s) => ({
           currentAct: actNumber,
+          runId: s.runId + 1,
           flags: { ...initialState.flags, ...flagsForAct[actNumber] },
-        });
+          act2Phase: initialState.act2Phase,
+          dialogueQueue: [],
+          currentDialogueIndex: 0,
+          isDialogueActive: false,
+        }));
       },
     }),
     { name: 'protocol-reunion-store' }

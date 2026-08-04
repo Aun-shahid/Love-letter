@@ -22,11 +22,21 @@ const SPEAKER_COLORS = {
 
   // Act 2 — the painted world
   '???': '#8fa8c8',             // Cold blue, before you know what he is
-  'The Other One': '#6f5c7d',   // Bruised violet - wearing his face
+  'Mirror Chichi': '#e08aa8',   // Her pink, cooled. She is her, not a monster.
+  'The Other One': '#6f5c7d',   // Bruised violet - retired; see script.md
   Shadow: '#7a8a99',            // Cold grey - almost gone
   'First Ghost': '#9fb8b0',     // Washed-out, barely there
   'Second Ghost': '#9fb8b0',
   'Third Ghost': '#9fb8b0',
+
+  // Act 6 — the examination terminal. Institutional green-on-grey: the only
+  // voice in the game with no feelings about her whatsoever, which is exactly
+  // why what it says lands.
+  'The Screen': '#8fbf9f',
+
+  // Act 6 — and the one person in the building. Worn leather, to sit between
+  // the terminal's green and her pink without belonging to either.
+  Instructeur: '#d8bb84',
 };
 
 // Emotion emoji mapping

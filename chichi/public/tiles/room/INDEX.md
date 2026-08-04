@@ -24,6 +24,7 @@ Sheet names used in `src/data/roomLayouts.js` map to these files.
 | `mem-stylish.png` | 464x448 | **16** | kitchen units, appliances, wardrobes w/ clothes, electronics, rugs | Modern, dark/sleek |
 | `mem-stylish-modular.png` | 320x256 | **16** | modular sofas, shelving, windows | Modern |
 | `mem-classic.png` | 352x352 | **16** | classic/traditional furniture | Traditional |
+| `../cave/lpc-caves.png` | 352x192 | 32 | cave walls, ridges, mouth openings; rock-floor autotile | LPC — for the cave scene |
 
 \* LimeZu objects are **not** tile-aligned — they sit at arbitrary pixel
 offsets. Always measure a rect before using one (see below).
@@ -111,3 +112,93 @@ Attribution is **required** for the LPC sheets. See `../lpc/CREDITS.md`,
 | `limezu-*.png` | free sample of LimeZu Modern Interiors | LimeZu |
 | `cc0-modern-houses.png` | **CC0** | Ritpop |
 | `mem-*.png` | free for commercial + non-commercial use; **may not be resold or redistributed** | [0_mem0ry](https://0-mem0ry.itch.io/) |
+
+
+---
+
+## The cave (`../cave/lpc-caves.png`)
+
+CC0, Lanea Zimmerman (Sharm). 11x6 tiles of 32px. Two halves:
+
+| tiles | contains |
+|---|---|
+| cols 0-4 | cave mouth / opening, ridge edges and corners |
+| cols 5-7 | wide cave entrance arch (3 tiles across) |
+| col 8, rows 0-1 | loose boulders and pebbles — props, not tiles |
+| cols 8-10, rows 2-5 | rock-floor autotile, light cobble with dark edging |
+| cols 9-10, rows 0-1 | darker rocky floor variants |
+
+Row 5 of cols 0-7 is **empty** — same trap as the LimeZu sheet. Measure a
+rect before using it; see "Known-good picks" above for the method.
+
+Pair it with the rock and stone walls already in `lpc-walls.png` if the cave
+needs more than this sheet has.
+
+---
+
+## Enemies (`src/assets/enemies/`)
+
+CC-BY-SA 3.0, Charles Sanchez / bagzie / bluecarrot16. Same 64x64 LPC format
+as Chichi, so they share her scale and can use the same 4-row direction
+convention (`ROW = {up:0, left:1, down:2, right:3}`).
+
+| sheet | grid | notes |
+|---|---|---|
+| `bat.png` | 7x4 | purple cave bat. **Not** the story Bat — that's `src/assets/bat/` |
+| `slime.png` | 8x4 | green; `slime-projectile.png` is its spit |
+| `small_worm.png` | 11x4 | grub, burrows |
+| `big_worm.png` | 6x4 | larger, has a mouth-open frame |
+| `eyeball.png` | 7x4 | floating eye — fits the watched/watching theme |
+| `ghost.png` | 6x4 | green spectre, grinning |
+| `snake.png` | 7x4 | |
+| `bee.png` | 3x2 | **different layout** — 2 rows, not 4 |
+| `pumpking.png` | 6x4 | boss-scale |
+| `man_eater_flower.png` | 12x8 | biggest sheet, stationary |
+
+Frame counts vary per sheet, so read the grid from the table rather than
+assuming 9 like the LPC walk cycle.
+
+
+---
+
+# Packs by act
+
+What each act's world is built from. Downloaded and verified (magic bytes +
+byte size against the source page) before use; credits in the sibling
+`CREDITS-*.txt` next to each pack, because most of these require attribution.
+
+| Act | Setting | Pack | Where | Licence |
+|---|---|---|---|---|
+| 1 Bedroom | Strasbourg, her room | `mem-midcentury*`, `lpc-floors/walls` | `room/` | CC-BY-SA |
+| 2 Mirror Room | the same room, reversed | *reuses Act 1* | — | — |
+| 3 Corridor of Days | rock passage, 906 doors | `lpc-caves.png` + `enemies/` | `cave/`, `src/assets/enemies/` | CC0 / CC-BY-SA 3.0 |
+| 4 Indonesia | evening, just rained, motorbikes | `city_outside.png`, `beach-desert.png`, jungle set | `city/`, `outdoor/` | CC-BY-SA 3.0 / CC-BY 4.0 |
+| 5 His City | vague, unfinished, streets that stop | `city_outside.png`, used **deliberately sparsely** | `city/` | CC-BY-SA 3.0 |
+| 6 The Code | centre d'examen + the drive | reuses `mem-*`/`lpc` for the room; signs are inline SVG (`RoadSign.jsx`); the car is **Kenney Car Kit** (`src/assets/car3d/sedan.glb`, CC0) baked to sprites by `tools/render_car.py`; instructor is an LPC export (`src/assets/driving_instructor/`, CC-BY-SA — credits file inside) | `art/act6/` | CC0 / CC-BY-SA 3.0 |
+| 7 Grandmother's Kitchen | childhood, warm | `furniture-dark-wood.png` + `limezu-interiors` (kitchen units) + `mem-classic` | `interior/`, `room/` | CC-BY-SA |
+| 8 The Wedding | the nightmare, entered | `furniture-white-wood.png` (tables/chairs) + a crowd ⬜ | `interior/` | CC-BY-SA |
+| 9 Mirror Room again | back where it started | *reuses Act 2* | — | — |
+| 10 Morning | Strasbourg, 6:04am | *reuses Act 1, relit* | — | — |
+
+## outdoor/ — jungle & beach
+
+`giant-trees.png`, `giant-plants.png`, `giant-fungi.png`, `viney-trees.png`
+(1024x1024 each, CC-BY 4.0, bluecarrot16) and `beach-desert.png` (1024x1024,
+CC-BY-SA 3.0). Palms, foliage, sand, shells.
+
+⚠️ The jungle set is **fantastical** — giant mushrooms, modular giant trees
+meant for scenes where the character looks shrunken. For Act 4 use the palms
+and foliage for framing only; Bandung is a city, not a rainforest.
+
+## city/ — `city_outside.png`, 768x576 = 24x18 tiles
+
+CC-BY-SA 3.0 / GPL. Reemax, with Sharm, daneeklu, Hyptosis, Johann C,
+William.Thompsonj, wulax. Walls, roofs, market booths, wells, statues.
+Medieval-leaning — check each piece before using it in a modern street.
+
+## interior/ — LPC wooden furniture, 512x1024 = 16x32 tiles each
+
+Three colourways: `furniture-dark-wood`, `furniture-blonde-wood`,
+`furniture-white-wood`. CC-BY-SA 4.0/3.0, bluecarrot16 and others — see
+`CREDITS-furniture.txt`. Tables, chairs, benches, couches, built so objects
+can sit on top of them.

@@ -1,0 +1,41 @@
+/**
+ * ActSeven — The Town.
+ *
+ * Backdrop matches the drive's grey sky rather than any interior colour: the
+ * whole act happens through a windscreen.
+ */
+
+.act-seven {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #14161a;
+}
+
+.act-seven .phaser-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  aspect-ratio: 680 / 470;
+  margin: 0 auto;
+}
+
+.a7-objective {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border: 1px solid rgba(222, 217, 205, 0.2);
+  border-radius: 999px;
+  background: rgba(16, 18, 22, 0.85);
+  color: #c8c2b4;
+  font-size: 13px;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  z-index: 30;
+}

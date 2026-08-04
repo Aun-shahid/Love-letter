@@ -15,70 +15,12 @@
    START SCREEN
    ========================================== */
 
-.game-start-screen {
-  position: relative;
-  width: 100vw;
-  height: 100vh;
-  background: linear-gradient(
-    135deg,
-    #1a0a2e 0%,
-    #2d1b4e 30%,
-    #4a2c6a 60%,
-    #2d1b4e 100%
-  );
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
 
-.start-content {
-  text-align: center;
-  z-index: 10;
-}
 
-.game-title {
-  font-size: 3.5rem;
-  color: #ff9ecd;
-  text-shadow: 
-    0 0 20px rgba(255, 158, 205, 0.5),
-    0 0 40px rgba(255, 158, 205, 0.3);
-  margin-bottom: 10px;
-  animation: titleGlow 3s ease-in-out infinite;
-}
 
-@keyframes titleGlow {
-  0%, 100% {
-    text-shadow: 
-      0 0 20px rgba(255, 158, 205, 0.5),
-      0 0 40px rgba(255, 158, 205, 0.3);
-  }
-  50% {
-    text-shadow: 
-      0 0 30px rgba(255, 158, 205, 0.7),
-      0 0 60px rgba(255, 158, 205, 0.5);
-  }
-}
 
-.game-subtitle {
-  font-size: 1.3rem;
-  color: #c0a0d0;
-  margin-bottom: 40px;
-  letter-spacing: 3px;
-}
 
-.start-decoration {
-  font-size: 2rem;
-  margin-bottom: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-}
 
-.start-decoration .heart {
-  animation: heartBeat 1.5s ease-in-out infinite;
-}
 
 @keyframes heartBeat {
   0%, 100% {
@@ -89,18 +31,8 @@
   }
 }
 
-.start-decoration .char {
-  animation: charBounce 2s ease-in-out infinite;
-}
 
-.start-decoration .chichi {
-  color: #ff9ecd;
-}
 
-.start-decoration .nienie {
-  animation-delay: 0.5s;
-  color: #98d4bb;
-}
 
 @keyframes charBounce {
   0%, 100% {
@@ -111,11 +43,6 @@
   }
 }
 
-.start-decoration .distance {
-  color: #7070a0;
-  font-size: 1rem;
-  animation: distancePulse 3s ease-in-out infinite;
-}
 
 @keyframes distancePulse {
   0%, 100% {
@@ -126,59 +53,12 @@
   }
 }
 
-.start-button {
-  background: linear-gradient(
-    135deg,
-    #ff9ecd 0%,
-    #ff69b4 100%
-  );
-  border: none;
-  color: white;
-  font-size: 1.3rem;
-  padding: 15px 50px;
-  border-radius: 30px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 0 20px rgba(255, 158, 205, 0.4);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
 
-.start-button:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 30px rgba(255, 158, 205, 0.6);
-}
 
-.start-button:active {
-  transform: scale(0.98);
-}
 
-.start-hint {
-  margin-top: 40px;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
 
 /* Floating background elements */
-.floating-elements {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: hidden;
-}
 
-.float-item {
-  position: absolute;
-  top: -50px;
-  left: var(--x);
-  font-size: 2rem;
-  animation: floatDown 10s ease-in-out infinite;
-  animation-delay: var(--delay);
-  opacity: 0.3;
-}
 
 @keyframes floatDown {
   0% {
@@ -270,3 +150,201 @@
 .debug-btn:hover {
   background: rgba(255, 255, 255, 0.2);
 }
+
+
+/* ==========================================================================
+   TITLE SCREEN
+   The key art carries this. Type sits in the dark half of the image, on the
+   left, where the room is in shadow — never over the doorway.
+   ========================================================================== */
+
+.title-screen {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+  background: #0b1622;
+  display: flex;
+  align-items: center;
+}
+
+/* Pixel art: never smooth it, and never crop the doorway out on wide screens. */
+.title-art {
+  position: absolute;
+  inset: 0;
+  background-image: url('/art/title/keyart.png');
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+  animation: titleDrift 26s ease-in-out infinite alternate;
+}
+
+@keyframes titleDrift {
+  from { transform: scale(1.06) translateX(-0.6%); }
+  to   { transform: scale(1.12) translateX(0.6%); }
+}
+
+/* Darken the left so the type has somewhere to live. */
+.title-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(6, 12, 20, 0.94) 0%, rgba(6, 12, 20, 0.75) 34%,
+                    rgba(6, 12, 20, 0.15) 62%, rgba(6, 12, 20, 0) 80%),
+    linear-gradient(180deg, rgba(6, 12, 20, 0.5) 0%, rgba(6, 12, 20, 0) 30%,
+                    rgba(6, 12, 20, 0.55) 100%);
+}
+
+/* ---------- dust in the doorway light ---------- */
+
+.title-motes { position: absolute; inset: 0; pointer-events: none; }
+
+.mote {
+  position: absolute;
+  left: var(--x);
+  bottom: -6px;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #ffd9a0;
+  opacity: 0;
+  animation: moteRise var(--dur) linear var(--delay) infinite;
+}
+
+@keyframes moteRise {
+  0%   { opacity: 0;    transform: translateY(0) translateX(0); }
+  12%  { opacity: 0.55; }
+  80%  { opacity: 0.35; }
+  100% { opacity: 0;    transform: translateY(-88vh) translateX(22px); }
+}
+
+/* ---------- type ---------- */
+
+.title-content {
+  position: relative;
+  z-index: 2;
+  padding: 0 clamp(1.5rem, 7vw, 7rem);
+  max-width: 44rem;
+  animation: titleIn 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes titleIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.title-eyebrow {
+  margin: 0 0 0.9rem;
+  font-size: clamp(0.7rem, 1.5vw, 0.82rem);
+  font-style: italic;
+  letter-spacing: 0.14em;
+  color: #e2b979;
+  opacity: 0.9;
+}
+
+.title-name {
+  margin: 0;
+  font-size: clamp(2.3rem, 7vw, 4.4rem);
+  line-height: 1.02;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #f6efe4;
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.75);
+}
+
+/* The one warm accent, borrowed from the doorway. */
+.title-colon { color: #f0a94b; }
+
+.title-start {
+  position: relative;
+  margin-top: 2.4rem;
+  padding: 0.85rem 2.6rem;
+  border: 1px solid rgba(240, 169, 75, 0.55);
+  border-radius: 2px;
+  background: rgba(240, 169, 75, 0.07);
+  color: #ffd9a0;
+  font-family: inherit;
+  font-size: 0.95rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  overflow: hidden;
+  transition: color 0.25s ease, border-color 0.25s ease, box-shadow 0.35s ease;
+}
+
+/* The light from the door sweeps across the button on hover. */
+.title-start::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 217, 160, 0.28), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.55s ease;
+}
+
+.title-start:hover {
+  color: #fff6e6;
+  border-color: #f0a94b;
+  box-shadow: 0 0 34px rgba(240, 169, 75, 0.28);
+}
+
+.title-start:hover::before { transform: translateX(100%); }
+.title-start:focus-visible { outline: 2px solid #f0a94b; outline-offset: 3px; }
+.title-start span { position: relative; }
+
+.title-dedication {
+  margin: 2.6rem 0 0;
+  font-size: 0.76rem;
+  letter-spacing: 0.05em;
+  color: #6f8296;
+}
+
+/* On narrow screens the art can't carry a side-weighted layout. */
+@media (max-width: 620px) {
+  .title-screen { align-items: flex-end; padding-bottom: 3rem; }
+  .title-scrim {
+    background: linear-gradient(180deg, rgba(6, 12, 20, 0.45) 0%,
+                rgba(6, 12, 20, 0.1) 30%, rgba(6, 12, 20, 0.96) 78%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-art, .mote, .title-content { animation: none; }
+  .title-art { transform: scale(1.06); }
+}
+
+/* --------------------------------------------------------------------------
+   Unbuilt acts
+   --------------------------------------------------------------------------
+   Deliberately plain and deliberately not styled like the game. This screen is
+   scaffolding, and dressing it up would make an unfinished act look like a
+   finished one you had misread. */
+
+.act-not-built {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 60vh;
+  color: #7b8189;
+  font-family: 'Courier New', ui-monospace, monospace;
+  text-align: center;
+}
+
+.anb-act { margin: 0; font-size: 12px; letter-spacing: 0.16em; opacity: 0.7; }
+.anb-title { margin: 0; font-size: 22px; font-weight: 500; color: #aeb6bd; }
+.anb-note { margin: 2px 0 14px; font-size: 13px; }
+
+.anb-back {
+  padding: 7px 16px;
+  font-family: inherit;
+  font-size: 12px;
+  color: #cdd4da;
+  background: #262b31;
+  border: 1px solid #3a424a;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.anb-back:hover { background: #303740; }
