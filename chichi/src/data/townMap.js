@@ -1,11 +1,12 @@
 /**
  * The town, in plan — transcribed from the Fromville map and the town bible,
- * consumed by game/TownDrive.js (the mode-7 drive).
+ * consumed by game/act7 (three.js), which converts it to metres in world/fromMap.js.
  *
- * COORDINATES are world pixels in a 2400x3200 world; the main road runs
- * north-south. These are also GROUND-TEXTURE pixels: TownDrive paints this
- * file onto a canvas and drives the camera over it, so nothing here is a
- * billboard trick — a road drawn here is a road she can take.
+ * COORDINATES are "world pixels" in a 2400x6200 plan; the main road runs
+ * north-south. They are NOT metres: game/act7/scale.js converts them with
+ * three separate factors (along the road, across it, and object size) — see
+ * that file for why one factor would not do. The TOPOLOGY here is correct
+ * and is the thing to edit if the town's shape changes; its size is not.
  *
  * One rule from the map governs everything: the town is a CLEARING. The
  * forest owns every pixel nothing else claims.
@@ -29,7 +30,7 @@ export const TOWN_ZONE = { y0: 1000, y1: 2200 };
 
 /**
  * Buildings. x,y = footprint top-left. `img` names a baked billboard in
- * /art/act7; `draw` names a procedural billboard from RoadRenderer's SPRITES.
+ * /art/act7 (legacy bakes); `draw` names the old procedural billboard. act7's catalogue.js maps keys to real models.
  * `w` is the on-ground footprint width the billboard is scaled to.
  */
 export const BUILDINGS = [

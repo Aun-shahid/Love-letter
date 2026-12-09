@@ -1,0 +1,253 @@
+/* App chrome: top bar, bottom nav, missions grid, shop, coupons, modal. */
+
+/* ---------- top bar ---------- */
+
+.topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--top-h);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: rgba(255, 243, 239, 0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 2px solid rgba(59, 34, 50, 0.1);
+}
+
+.topbar-logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.topbar-heart { font-size: 1.5rem; }
+
+.heart-counter { font-size: 1rem; padding: 6px 14px; box-shadow: var(--pop-sm); }
+.heart-counter-icon { display: inline-flex; font-size: 1.2rem; }
+
+/* ---------- bottom nav ---------- */
+
+.bottomnav {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: calc(var(--nav-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--paper);
+  border-top: var(--line);
+}
+
+.nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.nav-icon { font-size: 1.4rem; transition: transform 0.2s; }
+.nav-tab.is-active { color: var(--rose-deep); }
+.nav-tab.is-active .nav-icon { transform: translateY(-3px) scale(1.15); }
+
+/* ---------- missions grid ---------- */
+
+.progress { padding: 12px 14px; }
+
+.progress-track {
+  height: 12px;
+  margin-top: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--rose), var(--gold));
+  transition: width 0.6s ease;
+}
+
+.filters { gap: 8px; }
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+  gap: 14px;
+}
+
+.game-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--pop);
+  background: linear-gradient(160deg, var(--card-color) 0%, var(--paper) 58%);
+  transition: transform 0.12s;
+}
+
+.game-card:active { transform: translate(2px, 3px); box-shadow: var(--pop-sm); }
+@media (hover: hover) { .game-card:hover { transform: rotate(-1.2deg) translateY(-2px); } }
+
+.game-card-title { font-weight: 700; font-size: 1.05rem; line-height: 1.2; }
+.game-card-tagline { font-size: 0.82rem; color: var(--ink-soft); flex: 1; }
+
+.game-card-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.game-card-foot .pill { font-size: 0.72rem; padding: 2px 8px; }
+.game-card-reward { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 600; }
+
+/* played / won stamp in the corner */
+.game-card-won {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: var(--pop-sm);
+}
+
+.game-card-won.is-won { background: var(--gold); }
+
+/* ---------- mission page header ---------- */
+
+.game-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(120deg, var(--card-color), var(--paper) 75%);
+}
+
+.game-header-title { font-size: 1.5rem; margin-bottom: 6px; }
+
+/* ---------- modal ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(59, 34, 50, 0.45);
+  backdrop-filter: blur(3px);
+}
+
+.modal { width: min(420px, 100%); max-height: 90dvh; overflow-y: auto; }
+
+.result-payout { white-space: normal; text-align: center; justify-content: center; }
+
+/* ---------- shop ---------- */
+
+.prize-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+}
+
+.prize-card.is-locked { background: repeating-linear-gradient(45deg, var(--paper) 0 12px, var(--bg) 12px 24px); }
+.prize-title { font-weight: 700; }
+.prize-card .btn { flex-shrink: 0; }
+
+/* can't afford yet: readable, just clearly not clickable */
+.prize-card .btn.prize-locked:disabled {
+  opacity: 1;
+  background: var(--bg);
+  color: var(--muted);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+@media (max-width: 420px) {
+  .prize-card { flex-wrap: wrap; }
+  .prize-card .btn { width: 100%; }
+}
+
+/* ---------- coupon ---------- */
+
+.coupon {
+  position: relative;
+  display: flex;
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--pop);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.coupon-stub {
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+  background: var(--blush);
+  border-right: 2.5px dashed var(--ink);
+}
+
+.coupon-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+
+.coupon-kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--rose-deep);
+}
+
+.coupon-title { font-weight: 700; font-size: 1.1rem; }
+
+.coupon-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.coupon.is-used { opacity: 0.6; }
+
+.coupon-stamp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  padding: 4px 16px;
+  font-weight: 700;
+  font-size: 1.6rem;
+  letter-spacing: 0.1em;
+  color: var(--bad);
+  border: 3px solid var(--bad);
+  border-radius: 8px;
+}
+
+/* ---------- admin ---------- */
+
+.history { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.history li { padding: 6px 0; border-bottom: 1px dashed rgba(59, 34, 50, 0.15); }

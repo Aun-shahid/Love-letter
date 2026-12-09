@@ -3,7 +3,7 @@
  *
  * The drive that used to close Act 6, grown into its own act and given the
  * engine of the TV series "From": a road that only ever brings you back. The
- * world is game/RoadRenderer.js in loop mode; the lines are data/chapter7.js.
+ * world is game/act7 (three.js + Rapier); the lines are data/chapter7.js.
  *
  * THE SHAPE
  *   She drives. There is a town. There keeps being a town. On the third pass
@@ -15,6 +15,13 @@
  *   Every metre is hers — no fail state, no timer, the loop simply outlasts
  *   her. The camper cannot be dodged, and it is not a hazard: it is the act's
  *   exit, arriving the way exits arrive in this game — without asking.
+ *
+ * THE DINER
+ *   The act's one choice, and it has no prompt. After she has said "Wait.",
+ *   pulling in and STOPPING on the diner's forecourt plays town4 and
+ *   atTheDiner and sets `stoppedAtDiner` for the acts that come after. Rolling
+ *   past it does nothing and costs nothing visible. Nobody is told the option
+ *   exists; the building is the invitation.
  *
  * The renderer pauses during dialogue (isFrozen -> setPaused) but keeps
  * drawing, so every line plays over the road rather than over a black card.
@@ -40,9 +47,9 @@ const TOWN_LINES = {
 };
 
 const ActSeven = () => {
-  const { startDialogue, isDialogueActive, nextAct } = useGameStore();
+  const { startDialogue, isDialogueActive, nextAct, setFlag } = useGameStore();
 
-  /** start → driving → (townN dialogue)* → crash → out */
+  /** start → driving → (townN dialogue)* → [diner] → crash → out */
   const [phase, setPhase] = useState('start');
 
   const phaseRef = useRef(phase);
@@ -72,12 +79,24 @@ const ActSeven = () => {
     startDialogue(CHAPTER7.crash);
   }, [startDialogue]);
 
+  // She stopped. The renderer only calls this once, and only after pass 3.
+  const onDiner = useCallback(() => {
+    setPhase('diner');
+    startDialogue([...CHAPTER7.town4, ...CHAPTER7.atTheDiner]);
+  }, [startDialogue]);
+
   const handleDialogueEnd = useCallback(() => {
     const p = phaseRef.current;
     if (p === 'start') { setPhase('driving'); return; }
     if (p === 'crash') { nextAct(); return; }
+    if (p === 'diner') {
+      // Remembered, not rewarded. Later acts read this; this one says nothing.
+      setFlag('stoppedAtDiner', true);
+      setPhase('driving');
+      return;
+    }
     setPhase('driving');
-  }, [nextAct]);
+  }, [nextAct, setFlag]);
 
   /* ---------------------------------------------------------------- */
   /* Debug jumps                                                       */
@@ -85,37 +104,16 @@ const ActSeven = () => {
 
   useEffect(() => {
     if (!import.meta.env.DEV) return;
+    // The renderer owns its own coordinates now, so these are semantic
+    // jumps rather than the old pokes at rd.x / rd.y in map pixels — which
+    // would land her in a field somewhere off the north end of the world.
     window.__act7 = (target) => {
       useGameStore.getState().endDialogue();
       const rd = window.__road;
       const pass = { town1: 1, town2: 2, town3: 3 }[target];
-      if (pass && rd) {
-        // Park her south of the town zone, driving in, with the counter set
-        // so this entry becomes pass N.
-        rd.pass = pass - 1;
-        rd.inZone = false;
-        rd.state = 'driving';
-        rd.x = 1200;
-        rd.y = 2600;
-        rd.heading = -Math.PI / 2;
-        rd.travel = rd.heading;
-        rd.speed = 300;
-        setPhase('driving');
-        return;
-      }
-      if (target === 'crash' && rd) {
-        // Third pass done, well clear of town: the camper's conditions.
-        rd.pass = 3;
-        rd.inZone = false;
-        rd.state = 'driving';
-        rd.x = 1200;
-        rd.y = 4200;
-        rd.heading = Math.PI / 2;
-        rd.travel = rd.heading;
-        rd.speed = 320;
-        setPhase('driving');
-        return;
-      }
+      if (pass && rd?.jumpToPass) { rd.jumpToPass(pass); setPhase('driving'); return; }
+      if (target === 'crash' && rd?.jumpToCamper) { rd.jumpToCamper(); setPhase('driving'); return; }
+      if (target === 'diner' && rd?.jumpToDiner) { rd.jumpToDiner(); setPhase('driving'); return; }
       setPhase(target);
     };
     return () => { delete window.__act7; };
@@ -126,7 +124,7 @@ const ActSeven = () => {
   const hint = (() => {
     if (isDialogueActive) return null;
     if (phase === 'start') return null;
-    if (phase === 'crash') return null;
+    if (phase === 'crash' || phase === 'diner') return null;
     return 'Drive.';
   })();
 
@@ -136,6 +134,7 @@ const ActSeven = () => {
         <DriveCanvas
           onTown={onTown}
           onCrash={onCrash}
+          onDiner={onDiner}
           isFrozen={isDialogueActive || phase === 'start'}
         />
       </div>

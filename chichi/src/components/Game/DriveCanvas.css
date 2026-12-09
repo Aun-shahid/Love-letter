@@ -48,3 +48,27 @@
   opacity: 0.72;
   font-variant-numeric: tabular-nums;
 }
+
+/* Shown while three.js and Rapier stream in. The act cannot start without
+   them and the wait is real, so it says something rather than sitting black. */
+.drive-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #b0b6b3;
+  color: #3f434b;
+  font: 500 15px/1.4 ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+/* The end of the act. Sits above the canvas and below the HUD; the renderer
+   ramps its opacity over half a second at the moment of contact. */
+.drive-white {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  will-change: opacity;
+}

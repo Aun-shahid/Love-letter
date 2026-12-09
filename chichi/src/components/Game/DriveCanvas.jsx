@@ -1,11 +1,23 @@
 /**
- * DriveCanvas — mounts TownDrive (the mode-7 free-drive) and bridges it to
- * React, the same way PhaserGame does for the Phaser acts: the renderer owns
- * the frame loop and never holds story state, React owns HUD and dialogue.
+ * DriveCanvas — mounts Act 7's drive and bridges it to React, the same way
+ * PhaserGame does for the Phaser acts: the renderer owns the frame loop and
+ * never holds story state, React owns HUD and dialogue.
  *
- * Deliberately NOT a Phaser scene. The road needs one 2D context and its own
- * fixed-timestep loop; putting it inside Phaser would buy an arcade physics
- * body and a texture manager it has no use for.
+ * The renderer is game/act7 — three.js and Rapier, real 3D. The mode-7
+ * TownDrive it replaced is gone, along with the RoadRenderer rail it was
+ * built on; the ?r2d=1 A/B flag went with them once the 3D town had caught
+ * up on every count the old one was being kept around to compare against.
+ *
+ * THE WHITE. The act ends in a whiteout, and that is a plain div over the
+ * canvas rather than anything in the scene. The renderer drives its opacity
+ * directly through a ref — no React state, because it changes every frame
+ * for half a second and a setState per frame is how a fade gets a stutter
+ * in it.
+ *
+ * three.js and Rapier are ~1.2MB between them and they are DYNAMICALLY
+ * IMPORTED, because components/Game/GameCanvas.jsx imports every act
+ * statically — a plain import here would put the whole physics engine in the
+ * chunk the bedroom acts load.
  *
  * THE HUD IS A SPEEDO AND AN ODOMETER AND NOTHING ELSE. No progress bar, no
  * distance-to-go — the road would have to know where it ends to show those.
@@ -14,48 +26,52 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import TownDrive from '../../game/TownDrive';
 import './DriveCanvas.css';
 
-const DriveCanvas = ({ onTown, onCrash, isFrozen, seed = 906 }) => {
+const DriveCanvas = ({ onTown, onCrash, onDiner, isFrozen, seed = 906 }) => {
   const canvasRef = useRef(null);
+  const whiteRef = useRef(null);
   const roadRef = useRef(null);
   const [hud, setHud] = useState({ speedKmh: 0, odoKm: 0 });
+  const [status, setStatus] = useState('loading');
 
   // Callbacks in a ref so the renderer is constructed exactly once — rebuilding
   // it mid-drive would put her back at the car park on lap one.
-  const cbRef = useRef({ onTown, onCrash });
-  useEffect(() => { cbRef.current = { onTown, onCrash }; });
+  const cbRef = useRef({ onTown, onCrash, onDiner });
+  useEffect(() => { cbRef.current = { onTown, onCrash, onDiner }; });
 
   useEffect(() => {
-    // The car. Baked from a CC0 Kenney 3D model (src/assets/car3d) by
-    // tools/render_car.py — three yaw angles, picked by steering input. The
-    // renderer checks .complete each frame and draws its procedural car until
-    // these arrive, so a slow load shows a car either way.
-    const carImages = {};
-    for (const name of ['straight', 'left', 'right']) {
-      const img = new Image();
-      img.src = `/art/act6/car-${name}.png`;
-      carImages[name] = img;
-    }
+    let cancelled = false;
 
-    const road = new TownDrive(canvasRef.current, {
-      seed,
-      carImages,
-      onTown: (pass) => cbRef.current.onTown?.(pass),
-      onCrash: () => cbRef.current.onCrash?.(),
-      onTick: setHud,
+    (async () => {
+      const { default: TownDrive3D } = await import('../../game/act7/index.js');
+      const road = new TownDrive3D(canvasRef.current, {
+        seed,
+        onTown: (pass) => cbRef.current.onTown?.(pass),
+        onCrash: () => cbRef.current.onCrash?.(),
+        onDiner: () => cbRef.current.onDiner?.(),
+        onWhite: (a) => { if (whiteRef.current) whiteRef.current.style.opacity = a; },
+        onTick: setHud,
+      });
+
+      if (cancelled) { road.destroy?.(); return; }
+
+      roadRef.current = road;
+      road.start();
+      setStatus('ready');
+
+      // Same affordance BaseScene gives every Phaser act: a handle on the running
+      // thing, so a beat three laps in can be reached in one line from the
+      // console instead of by driving there.
+      if (import.meta.env.DEV) window.__road = road;
+    })().catch((err) => {
+      console.error('[act7] renderer failed to start', err);
+      if (!cancelled) setStatus('failed');
     });
-    roadRef.current = road;
-    road.start();
-
-    // Same affordance BaseScene gives every Phaser act: a handle on the running
-    // thing, so a beat three laps in can be reached in one line from the
-    // console instead of by driving there.
-    if (import.meta.env.DEV) window.__road = road;
 
     return () => {
-      road.destroy();
+      cancelled = true;
+      roadRef.current?.destroy?.();
       roadRef.current = null;
       if (import.meta.env.DEV) delete window.__road;
     };
@@ -68,6 +84,16 @@ const DriveCanvas = ({ onTown, onCrash, isFrozen, seed = 906 }) => {
   return (
     <div className="drive-canvas">
       <canvas ref={canvasRef} className="drive-canvas__surface" width={680} height={470} />
+
+      {status === 'loading' && (
+        <div className="drive-loading">Starting the car…</div>
+      )}
+      {status === 'failed' && (
+        <div className="drive-loading">The car will not start. Check the console.</div>
+      )}
+
+      {/* The whiteout. Opacity is written straight onto this by the renderer. */}
+      <div ref={whiteRef} className="drive-white" style={{ opacity: 0 }} />
 
       <div className="drive-hud">
         <div className="drive-hud__speed">

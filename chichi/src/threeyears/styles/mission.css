@@ -1,0 +1,60 @@
+/* Mission page: rules, won/lost buttons, quiz hearts. */
+
+.steps {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 8px;
+  line-height: 1.4;
+}
+
+.steps li::marker { font-weight: 700; color: var(--rose-deep); }
+
+/* ---------- won / lost ---------- */
+
+.mark-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.mark-btn {
+  flex-direction: column;
+  gap: 2px;
+  border-radius: var(--radius);
+  padding: 14px 8px;
+  min-height: 120px;
+  font-size: 1.1rem;
+}
+
+.mark-icon { font-size: 2.4rem; }
+.mark-hearts .heart-mark { color: currentColor; }
+
+.call-note { display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+.mark-hearts { font-size: 0.85rem; font-weight: 600; opacity: 0.85; }
+
+/* ---------- quiz: tap a heart per right answer ---------- */
+
+.score-hearts {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  justify-items: center;
+}
+
+.score-heart {
+  appearance: none;
+  border: none;
+  background: none;
+  display: grid;
+  place-items: center;
+  font-size: 2.2rem;
+  color: var(--rose);
+  padding: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.12s;
+}
+
+.score-heart.is-on { transform: scale(1.12); }
+.score-heart:active { transform: scale(0.9); }

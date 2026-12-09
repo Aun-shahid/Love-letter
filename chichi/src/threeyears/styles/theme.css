@@ -1,0 +1,268 @@
+/* ============================================================
+   3 Years of Us — shared theme.
+   Sticker-arcade look: cream paper, ink outlines, chunky shadows.
+   Games should use these tokens + utility classes, not new colors.
+   ============================================================ */
+
+:root {
+  --bg: #fff3ef;
+  --paper: #ffffff;
+  --ink: #3b2232;
+  --ink-soft: #6e4a5d;
+  --muted: #9a7b8a;
+
+  --rose: #ff5c8a;
+  --rose-deep: #e23d6f;
+  --blush: #ffd6e0;
+  --peach: #ffc4a3;
+  --lilac: #d9ccff;
+  --mint: #bff0d8;
+  --sky: #c7e6ff;
+  --gold: #ffcf5c;
+
+  --ok: #2fb67c;
+  --bad: #e5484d;
+
+  --radius: 18px;
+  --radius-sm: 12px;
+  --line: 2.5px solid var(--ink);
+  --pop: 3px 4px 0 var(--ink);
+  --pop-sm: 2px 3px 0 var(--ink);
+
+  --font: 'Fredoka', system-ui, sans-serif;
+  --hand: 'Caveat', cursive;
+
+  --nav-h: 68px;
+  --top-h: 60px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 20px 20px, rgba(255, 92, 138, 0.09) 3px, transparent 4px),
+    radial-gradient(circle at 60px 60px, rgba(255, 92, 138, 0.06) 3px, transparent 4px);
+  background-size: 80px 80px;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+h1, h2, h3, h4 {
+  margin: 0;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+/* ---------- layout ---------- */
+
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: calc(var(--top-h) + 16px) 16px calc(var(--nav-h) + 28px);
+}
+
+.stack { display: flex; flex-direction: column; gap: 12px; }
+.stack-lg { display: flex; flex-direction: column; gap: 20px; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.grow { flex: 1; }
+
+/* ---------- type ---------- */
+
+.title { font-size: clamp(1.6rem, 6vw, 2.2rem); }
+.subtitle { font-size: 1.05rem; color: var(--ink-soft); }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.hand { font-family: var(--hand); font-size: 1.5em; line-height: 1.1; }
+/* ---------- icons (Phosphor; no emoji anywhere) ---------- */
+
+.ico { flex-shrink: 0; vertical-align: -0.14em; }
+
+/* a line of text led by an icon */
+.icon-text { display: inline-flex; align-items: center; gap: 6px; }
+
+.heart-mark { color: var(--rose); flex-shrink: 0; vertical-align: -0.12em; }
+
+.heart-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  white-space: nowrap;
+}
+
+.icon-badge {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: var(--line);
+  background: var(--badge-color);
+  color: var(--ink);
+  box-shadow: var(--pop-sm);
+}
+
+.icon-badge-sm { width: 36px; height: 36px; font-size: 20px; }
+.icon-badge-md { width: 52px; height: 52px; font-size: 28px; }
+.icon-badge-lg { width: 64px; height: 64px; font-size: 34px; }
+.icon-badge-xl { width: 84px; height: 84px; font-size: 46px; }
+
+/* ---------- surfaces ---------- */
+
+.card {
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--pop);
+  padding: 18px;
+}
+
+.card-soft {
+  background: var(--paper);
+  border-radius: var(--radius);
+  padding: 16px;
+  border: 2px dashed rgba(59, 34, 50, 0.25);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  font-weight: 600;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.pill-rose { background: var(--blush); }
+.pill-gold { background: var(--gold); }
+.pill-lilac { background: var(--lilac); }
+.pill-mint { background: var(--mint); }
+.pill-sky { background: var(--sky); }
+
+/* ---------- buttons ---------- */
+
+.btn {
+  appearance: none;
+  font: inherit;
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: 999px;
+  box-shadow: var(--pop-sm);
+  padding: 10px 20px;
+  min-height: 46px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.btn:active:not(:disabled) {
+  transform: translate(2px, 3px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary { background: var(--rose); color: #fff; }
+.btn-gold { background: var(--gold); }
+.btn-lilac { background: var(--lilac); }
+.btn-mint { background: var(--mint); }
+.btn-ghost { background: transparent; box-shadow: none; border-color: transparent; }
+.btn-block { width: 100%; }
+.btn-lg { font-size: 1.15rem; padding: 14px 26px; min-height: 56px; }
+.btn-sm { font-size: 0.85rem; padding: 6px 14px; min-height: 36px; }
+.btn-icon { width: 46px; padding: 0; }
+
+/* ---------- inputs ---------- */
+
+.input {
+  font: inherit;
+  font-size: 1.05rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: var(--line);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  width: 100%;
+  outline: none;
+}
+
+.input:focus { box-shadow: 0 0 0 4px var(--blush); }
+
+/* ---------- motion ---------- */
+
+@keyframes pop-in {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@keyframes float-up {
+  0% { transform: translateY(0) rotate(0); opacity: 0; }
+  10% { opacity: 0.9; }
+  100% { transform: translateY(-110vh) rotate(25deg); opacity: 0; }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-6deg); }
+  75% { transform: rotate(6deg); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.pop-in { animation: pop-in 0.35s ease-out both; }
+.wiggle { animation: wiggle 0.5s ease-in-out; }
+.shake { animation: shake 0.4s ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
