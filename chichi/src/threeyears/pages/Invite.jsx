@@ -7,25 +7,12 @@ import {
 import { config } from '../config'
 import { useHearts } from '../store/useHearts'
 import { celebrate } from '../lib/celebrate'
+import { daysTogether } from '../lib/days'
 import FloatingHearts from '../components/FloatingHearts.jsx'
 import RunawayButton from '../components/RunawayButton.jsx'
 import LetterDrop from '../components/intro/LetterDrop.jsx'
+import DetailRow from '../components/ui/DetailRow.jsx'
 import '../styles/invite.css'
-
-const daysTogether = () =>
-  Math.floor((Date.now() - new Date(`${config.startedOn}T00:00:00`).getTime()) / 86_400_000)
-
-function Detail(props) {
-  const { icon: Icon, label, children } = props
-  return (
-    <div>
-      <dt className="icon-text">
-        <Icon weight="duotone" className="ico" /> {label}
-      </dt>
-      <dd>{children}</dd>
-    </div>
-  )
-}
 
 function Invitation({ onYes }) {
   const [tries, setTries] = useState(0)
@@ -40,9 +27,9 @@ function Invitation({ onYes }) {
       </p>
 
       <dl className="invite-details">
-        <Detail icon={CalendarHeartIcon} label="When">{c.when}</Detail>
-        <Detail icon={BedIcon} label="Where">{c.where}</Detail>
-        <Detail icon={HoodieIcon} label="Dress code">{c.dressCode}</Detail>
+        <DetailRow icon={CalendarHeartIcon} label="When">{c.when}</DetailRow>
+        <DetailRow icon={BedIcon} label="Where">{c.where}</DetailRow>
+        <DetailRow icon={HoodieIcon} label="Dress code">{c.dressCode}</DetailRow>
       </dl>
 
       <p className="invite-q">Will you come play with me?</p>

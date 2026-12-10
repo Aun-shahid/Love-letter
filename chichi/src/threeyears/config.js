@@ -22,6 +22,8 @@ export const config = {
   /** The courier who "accidentally" drops her letter on the first screen. */
   intro: {
     line: 'Oops… I guess this was for you, mon ami.',
+    /** What the courier says on the welcome-back screen (every visit after the first). */
+    welcomeLine: 'Oh, it\'s you again, mon ami!',
   },
 
   /** Hearts she starts with, so the shop isn't scary on day one. */

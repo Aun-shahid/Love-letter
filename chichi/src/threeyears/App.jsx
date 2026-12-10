@@ -4,6 +4,7 @@ import { useHearts } from './store/useHearts'
 import TopBar from './components/TopBar.jsx'
 import BottomNav from './components/BottomNav.jsx'
 import Invite from './pages/Invite.jsx'
+import WelcomeBack from './pages/WelcomeBack.jsx'
 import Missions from './pages/Missions.jsx'
 import MissionPage from './pages/MissionPage.jsx'
 import Shop from './pages/Shop.jsx'
@@ -17,7 +18,7 @@ export default function App() {
   return (
     <Router hook={useHashLocation}>
       <Switch>
-        <Route path="/">{accepted ? <Redirect to="/missions" /> : <Invite />}</Route>
+        <Route path="/">{accepted ? <WelcomeBack /> : <Invite />}</Route>
         <Route path="/invite" component={Invite} />
         <Route path="/admin" component={Admin} />
         <Route>

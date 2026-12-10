@@ -15,3 +15,11 @@ export const cheers = {
     'Still my favorite player.',
   ],
 }
+
+/** Welcome-back line about the score so far, from her side. One is picked at random. */
+export const scoreLines = {
+  fresh: ['Zero games played. Let\'s fix that.'],
+  ahead: ['You\'re winning. For now.', 'Enjoy the lead while it lasts.', 'Okay, you\'re ahead. I\'m just warming up.'],
+  behind: ['I\'m winning. As expected.', 'Comeback time?', 'Down already? Cute.'],
+  tied: ['It\'s a tie. Not for long.', 'Dead even. Let\'s break it.'],
+}

@@ -1,0 +1,43 @@
+/* Welcome-back screen: the courier waves from behind her card, then the score so far. */
+
+.welcome {
+  position: relative;
+  z-index: 1;
+  width: min(460px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* the card overlaps the bottom of the stage, so the courier stands behind it */
+.welcome-stage {
+  position: relative;
+  width: min(330px, 92vw);
+  height: 290px;
+  margin-bottom: -38px;
+}
+
+/* ---------- scoreboard ---------- */
+
+.scoreboard {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 12px 10px;
+  background: var(--bg);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--pop-sm);
+}
+
+.score-side { display: grid; justify-items: center; gap: 2px; }
+
+.score-name { font-weight: 600; color: var(--ink-soft); }
+.score-name .ico { color: var(--rose-deep); }
+
+.score-num { font-size: 2.6rem; font-weight: 700; line-height: 1; color: var(--ink); }
+.score-side.is-leading .score-num { color: var(--rose-deep); }
+
+.score-vs { font-family: var(--hand); font-size: 1.7rem; color: var(--muted); }

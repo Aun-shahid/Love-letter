@@ -144,6 +144,7 @@
   font-family: var(--hand);
   font-size: 1.55rem;
   line-height: 1.05;
+  text-wrap: balance;
   background: var(--paper);
   border: var(--line);
   border-radius: 20px;
